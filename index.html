@@ -6,13 +6,18 @@
   <meta name="theme-color" content="#311450">
   <meta name="description" content="노을빛 바다에서 즐기는 칵테일 팝! 잔을 위로 밀어 같은 칵테일 3개를 모으고 연쇄 팝에 도전해 보세요.">
   <meta property="og:title" content="칵테일 팝! 🍹">
-  <meta property="og:description" content="같은 칵테일 세 잔을 모으면 톡! 무료로 즐기는 해변 퍼즐 게임">
+  <meta property="og:description" content="테이블 위로 미끄러지는 칵테일, 세 잔이 만나면 쨍! 무료로 즐기는 해변 퍼즐 게임">
   <meta property="og:image" content="https://cocktail-pop.netlify.app/sunset.png">
-  <title>칵테일 팝! 🍹</title>
+  <title>칵테일 팝! 3D 🍹</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:,">
   <script defer src="drinks.js"></script>
   <script defer src="engine.js"></script>
+  <script defer src="glasses.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="fallback.js"></script>
+  <script defer src="foley.js"></script>
+  <script defer src="bar.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -47,10 +52,9 @@
       </div>
       <div id="play" tabindex="0" aria-label="게임판. 좌우 방향키로 열을 고르고 위 방향키로 발사하세요.">
         <div id="board">
-          <div id="tiles"></div>
-          <div id="danger"></div>
-          <div id="guide"><div class="dashes"></div><svg viewBox="0 0 60 46"><path d="m8 22 22-16 22 16M12 40l18-13 18 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/></svg></div>
-          <div id="pieces" aria-hidden="true"></div>
+          <canvas id="counter" aria-hidden="true"></canvas>
+          <canvas id="models" aria-hidden="true"></canvas>
+          <canvas id="debris" aria-hidden="true"></canvas>
           <div id="fx" aria-hidden="true"></div>
         </div>
         <div class="bar">
@@ -58,7 +62,7 @@
             <span id="next"></span><span>다음<svg class="icon"><use href="#swap"/></svg></span>
           </button>
           <div id="launcher" role="button" tabindex="0" aria-label="칵테일 발사">
-            <div class="ring"></div><div id="glass"></div>
+            
           </div>
           <button id="hintBtn" class="small"><svg><use href="#bulb"/></svg>힌트</button>
         </div>

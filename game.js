@@ -24,16 +24,11 @@
     parent.append(el);
     return el;
   };
-  const tiles = Array.from({length:56}, () => element($('tiles'), 'tile'));
+  const table = openBar(board, colors, reduced);
   const read = key => { try { return localStorage.getItem('cocktailpop.' + key); } catch { return null; } };
   const save = (key,value) => { try { localStorage.setItem('cocktailpop.' + key, value); } catch {} };
   const format = n => n.toLocaleString('ko-KR');
   const clamp = (v,min,max) => Math.max(min, Math.min(max,v));
-  const position = (el,x,y) => {
-    el.style.left = x * 100 / 7 + '%';
-    el.style.top = y * 100 / 8 + '%';
-    return el;
-  };
   const wait = ms => new Promise(done => setTimeout(done, reduced.matches ? Math.min(35,ms) : ms));
   function animate(el, frames, ms, remove = false, easing = 'ease-out') {
     if (!el.animate || reduced.matches) {
@@ -45,7 +40,7 @@
   }
 
   // Gesture-driven Web Audio effects. No recordings or background audio.
-  let sound = read('sound') !== 'off', context, master, levelMeter;
+  let sound = read('sound') !== 'off', context, master, levelMeter, foley;
   const samples = new Float32Array(256);
   let checking = false, meterUntil = 0;
   // Light up the speaker in response to the game's own output.
@@ -71,6 +66,7 @@
         master = context.createGain();
         master.gain.value = .64;
         master.connect(context.destination);
+        foley = BarFoley(context,master);
         levelMeter = context.createAnalyser();
         levelMeter.fftSize = samples.length;
         master.connect(levelMeter);
@@ -94,14 +90,11 @@
     meterUntil = Math.max(meterUntil,performance.now()+1000*(duration+delay)+250);
     if (!checking) watchOutput();
   }
-  function pop(chain, n) {
-    const f = Math.min(1.65, 1 + (chain - 1) * .09);
-    for (let i = 0; i < Math.min(n, 6); i++) {
-      const pitch = f * (1 + .12 * i);
-      blip(400*pitch,1030*pitch,.11,.28,i*.035);
-      blip(1630*pitch,1560*pitch,.26,.07,i*.035+.018);
-    }
-    blip(195,75,.19,.16);
+  function playEffect(event,...values) {
+    if (!sound || !foley) return;
+    foley[event](...values);
+    meterUntil=performance.now()+800;
+    if (!checking) watchOutput();
   }
   function audioButton() {
     $('audio').querySelector('use').setAttribute('href',sound ? '#sound' : '#silent');
@@ -140,33 +133,9 @@
     $('progress').textContent = Math.min(cleared,target())+' / '+target()+'잔';
     $('meter').style.width = Math.min(100,cleared / target() * 100)+'%';
   }
-  function piece(x, y, type) {
-    const el = position(element($('pieces'),'piece'),x,y);
-    el.append(art(type));
-    el.dataset.cell = x + '-' + y;
-    return el;
-  }
-  function draw(cols, fromAbove = false) {
-    $('pieces').replaceChildren();
-    tiles.forEach(tile => tile.className = 'tile');
-    cols.forEach((col,x) => col.forEach((type,y) => {
-      const tile = tiles[y*7+x];
-      tile.classList.add('filled');
-      tile.style.setProperty('--color',colors[type]);
-      const el = piece(x,y,type);
-      if (fromAbove) animate(el,[{transform:'translateY(-92%)',opacity:y ? 1 : 0},{transform:'none',opacity:1}],205);
-    }));
-    $('danger').classList.toggle('alert',cols.some(col=>col.length>=7));
-  }
   function aim(x) {
     aimed = clamp(x,0,6);
-    const h = state.board[aimed].length;
-    tiles.forEach(tile => tile.classList.remove('target'));
-    tiles[h*7 + aimed]?.classList.add('target');
-    const guide = $('guide');
-    guide.style.left = (aimed+.5)*100/7+'%';
-    guide.style.height = (8-h)*12.5+'%';
-    guide.classList.toggle('short',h>=7);
+    table.choose(aimed);
     $('launcher').setAttribute('aria-label', names[state.current]+' '+(aimed+1)+'번째 열로 발사');
   }
   function message(body,warning=false) {
@@ -175,7 +144,7 @@
   }
   function status() {
     if (turns===0 && level===1 && state.current===0) {
-      message('아래 잔을 <b>위로 밀어</b> 같은 칵테일 3개를 모아 봐!');
+      message('아래 잔을 <b>위로 쓱!</b> 같은 칵테일 세 잔을 모아 봐.');
     } else if (turns===0) {
       message('<b>'+level+'단계</b> · 칵테일 '+target()+'잔을 터뜨려 봐!');
     } else if (state.board.some(col=>col.length>=7)) {
@@ -188,14 +157,13 @@
   }
   function loadGlass(x) {
     game.style.setProperty('--accent',colors[state.current]);
-    $('glass').replaceChildren(art(state.current));
+    table.load(state.board, state.current, x);
     $('next').replaceChildren(art(state.next));
     $('swapBtn').setAttribute('aria-label','다음 잔인 '+ names[state.next] +'로 교환');
     $('reader').textContent = '현재 '+ names[state.current]+', 다음 '+names[state.next]+'. 각 열의 맨 아래 잔은 ' +
       state.board.map((col,i)=> (i+1)+'열 '+(names[col.at(-1)]||'빈 열')).join(', ');
     aim(x);
     status();
-    animate($('glass'),[{transform:'scale(.35)',opacity:.3},{transform:'scale(1.08)',offset:.76},{transform:'scale(1)',opacity:1}],240);
   }
   function start(reset) {
     if (reset) { level=1; score=0; }
@@ -203,7 +171,7 @@
     state=engine.start(level);
     $('fx').replaceChildren();
     hud();
-    draw(state.board,true);
+    table.reset();
     loadGlass(level===1 ? 3 : engine.hint(state.board,state.current));
     setBusy(false);
   }
@@ -222,70 +190,34 @@
     aim(x);
     const hits=engine.shoot(state.board,x,state.current).waves.length;
     message('<b>왼쪽에서 '+(x+1)+'번째!</b> '+(hits ? '지금 쏘면 터져!' : '여기에 한 잔 더 모아 봐.'));
-    animate($('guide'),[{opacity:.1},{opacity:1},{opacity:.3},{opacity:1}],550);
+    animate($('tip'),[{transform:'scale(.96)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],310);
     blip(700,1280,.21,.17);
   }
-  function burst({x,y,type}) {
-    if (reduced.matches) return;
-    const color=colors[type];
-    const ring=position(element($('fx'),'halo'),x+.5,y+.5);
-    ring.style.color=color;
-    animate(ring,[{transform:'translate(-50%,-50%) scale(.4)'},{transform:'translate(-50%,-50%) scale(1.8)',opacity:0}],300,true);
-    for (let i=0;i<9;i++) {
-      const bit=position(element($('fx'),'particle'),x+.5,y+.5);
-      const a=i*2*Math.PI/9 + Math.random()*.35, r=6+Math.random()*8;
-      const dx=Math.cos(a)*r,dy=Math.sin(a)*r;
-      bit.style.color=i%3===0 ? '#fffbc7' : color;
-      if (i%3===0) {
-        bit.style.cssText+=';box-shadow:none;width:3.5cqw;height:4cqw';
-        bit.innerHTML=icon('spark');
-      } else bit.style.background='currentColor';
-      animate(bit,[{transform:'scale(.45)'},{transform:'translate('+dx*.75+'cqw,'+(dy*.75-2)+'cqw) scale(1.2)',offset:.45},
-        {transform:'translate('+dx+'cqw,'+(dy+4)+'cqw) scale(.18)',opacity:0}],340+Math.random()*220,true);
-    }
-  }
   function textPop(text,x,y) {
-    const flag=position(element($('fx'),'points'),clamp(x,1.5,5.5),clamp(y,1.2,7));
+    const flag=element($('fx'),'points');
+    Object.assign(flag.style, table.label(x,y));
     flag.textContent=text;
     animate(flag,[{transform:'translate(-50%,0%) scale(.4)'},{transform:'translate(-50%,-70%) scale(1.15)',offset:.28},
       {transform:'translate(-50%,-96%) scale(1)',offset:.67},{transform:'translate(-50%,-150%)',opacity:0}],820,true);
   }
-  async function settle(result, startChain=0) {
-    let chain=startChain;
-    for (const {removed,before,after} of result.waves) {
+  async function settle(result,origin=0) {
+    let chain=0;
+    for (const wave of result.waves) {
+      const {removed}=wave;
       chain++;
       const pts=removed.length*10*chain + 5*Math.max(0,combo-1);
-      const center=coord=>removed.reduce((n,c)=>n+c[coord]+.5,0)/removed.length;
-      const pieces=new Map([...$('pieces').children].map(el=>[el.dataset.cell,el]));
-      pop(chain,removed.length);
-      for (const cell of removed) {
-        const key=cell.x+'-'+cell.y;
-        const el=pieces.get(key);
-        if (el) animate(el,[{transform:'scale(1)'},{transform:'scale(1.28)',filter:'brightness(1.8)'},{transform:'scale(.1) rotate(22deg)',opacity:0}],205,true);
-        pieces.delete(key);
-        burst(cell);
-      }
+      const center=coord=>removed.reduce((n,c)=>n+c[coord],0)/removed.length;
+      playEffect('shatter',removed.length,chain);
+      const breaking=table.breakWave(wave,origin*table.step);
+      await wait(85);
       cleared+=removed.length;
       score+=pts;
       hud();
       textPop((chain>1 ? chain+'연쇄 ' : '')+'+'+pts,center('x'),center('y'));
-      await wait(205);
-      before.forEach((col,x)=>{
-        let holes=0;
-        col.forEach((_,y)=>{
-          const el=pieces.get(x+'-'+y);
-          if (!el) holes++;
-          else if (holes) {
-            position(el,x,y-holes);
-            animate(el,[{transform:'translateY('+holes*100+'%)'},{transform:'none'}],180);
-          }
-        });
-      });
-      await wait(185);
-      draw(after);
+      await breaking;
+      origin=center('y');
     }
     state.board=result.board;
-    return chain;
   }
   async function fire(x) {
     if (blocked()) return;
@@ -294,32 +226,24 @@
     setBusy(true);
     const y=state.board[x].length;
     const result=engine.shoot(state.board,x,state.current);
-    const launch=$('glass').getBoundingClientRect();
-    const flying=piece(x,y,state.current);
-    const to=flying.getBoundingClientRect();
-    const dx=launch.left+launch.width/2-to.left-to.width/2,dy=launch.top+launch.height/2-to.top-to.height/2;
-    const duration=145+Math.round(Math.hypot(dx,dy)/to.width*18);
-    animate(flying,[{transform:'translate('+dx+'px,'+dy+'px) scale(1.3)'},{transform:'translateY(-5%)'},{transform:'none'}],duration,false,'cubic-bezier(.16,.5,.5,1)');
-    blip(215,880,.2,.24,0,'triangle');
-    blip(310,1140,.17,.07,.025);
-    await wait(duration);
+    const duration=table.slideTime(y);
+    playEffect('slide',duration/1000);
+    await table.slide(x,y,duration);
     const hit=result.waves.length>0;
     turns++;
     combo=hit ? combo+1 : 0;
     if (!hit) {
       misses++;
-      blip(1280,1160,.15,.13);
-      blip(375,180,.11,.14);
+      playEffect('clink');
     }
-    draw(result.waves[0]?.before || result.board);
-    await settle(result);
+    await table.contact(x,y,hit);
+    await settle(result,y);
     if (cleared<target() && !hit && misses>=allowance() && state.board.every(col=>col.length<8)) {
       misses=0;
       const incoming=engine.rise(state.board,level);
       message('<b>새 칵테일 한 줄 추가!</b>');
       blip(400,120,.3,.27,0,'triangle');
-      draw(incoming.waves[0]?.before || incoming.board,true);
-      await wait(270);
+      await table.rise(incoming.waves[0]?.before || incoming.board);
       await settle(incoming);
     }
     if (cleared>=target() || state.board.every(col=>!col.length)) {
@@ -342,15 +266,14 @@
   }
   function show(which) {
     if (busy) return;
-    drag=null;
-    game.classList.remove('aiming');
+    cancelDrag();
     mode=which;
     $('medal').replaceChildren();
     const summary='<p>점수 <b>'+format(score)+'</b>　 최고 점수 <b>'+format(best)+'</b></p>';
     if (which==='help') {
       $('medal').append(art(0),art(0),art(0));
       $('heading').textContent='칵테일 팝! 즐기는 법';
-      $('story').innerHTML='<p>아래 잔을 원하는 칸으로 <b>밀어 올리거나</b> 칸을 바로 눌러 봐. 같은 잔이 상하좌우로 <b>3개 이상</b> 붙으면 터져!</p><p>다음 잔을 누르면 교환할 수 있어. 연달아 터뜨리면 콤보, 한 번에 여러 번 터지면 연쇄 보너스!</p><p>누적 '+allowance()+'번 빗나가면 한 줄이 내려와. <b>분홍 점선</b>을 넘기 전에 '+target()+'잔을 터뜨려 봐.</p><small>← → 조준 · ↑ 또는 스페이스 발사 · ↓ 교환<br>H 힌트 · Esc 도움말</small>';
+      $('story').innerHTML='<p>아래 잔을 원하는 칸으로 <b>밀어 올리거나</b> 칸을 바로 눌러 봐. 같은 잔이 상하좌우로 <b>3개 이상</b> 붙으면 깨져!</p><p>다음 잔을 누르면 교환할 수 있어. 연달아 터뜨리면 콤보, 한 번에 여러 번 터지면 연쇄 보너스!</p><p>누적 '+allowance()+'번 빗나가면 한 줄이 내려와. <b>분홍 점선</b>을 넘기 전에 '+target()+'잔을 터뜨려 봐.</p><small>← → 조준 · ↑ 또는 스페이스 발사 · ↓ 교환<br>H 힌트 · Esc 도움말</small>';
       $('primary').textContent='계속하기';
       $('secondary').textContent='처음부터 다시 시작';
     } else if (which==='win') {
@@ -359,7 +282,7 @@
       $('story').innerHTML='<p>'+cleared+'잔을 터뜨렸어!　<b>보너스 +'+(level*50)+'</b></p>'+summary+(level===3 ? '<p>다음은 코코넛 콜라다도 등장해!</p>':'');
       $('primary').textContent=(level+1)+'단계로 가기';
       $('secondary').textContent='처음부터 다시 시작';
-      pop(3,6);
+      playEffect('clink');
       blip(1350,1660,.6,.15,.29);
     } else if (which==='over') {
       $('medal').append(art(1));
@@ -413,24 +336,25 @@
   $('swapBtn').onclick=swap;
   $('hintBtn').onclick=hint;
 
-  function column(clientX) {
-    const rect=board.getBoundingClientRect();
-    return clamp(Math.floor((clientX-rect.left)*7/rect.width),0,6);
-  }
   play.onpointerdown=e=>{
     if (blocked() || drag || !e.isPrimary || e.button!==0 || e.target.closest('button')) return;
     unlock();
-    const fromBar=e.clientY>board.getBoundingClientRect().bottom;
+    const bounds=board.getBoundingClientRect();
+    const fromBar=e.clientY>bounds.top+bounds.width*.935;
     drag={id:e.pointerId, x:e.clientX, y:e.clientY, fromBar};
     play.setPointerCapture(e.pointerId);
     game.classList.add('aiming');
-    if (!fromBar) aim(column(e.clientX));
+    if (!fromBar) aim(table.column(e.clientX,e.clientY));
   };
   play.onpointermove=e=>{
     if (blocked() || !drag || drag.id!==e.pointerId) return;
-    if (Math.abs(e.clientX-drag.x)>5 || Math.abs(e.clientY-drag.y)>8) aim(column(e.clientX));
+    if (Math.abs(e.clientX-drag.x)>5 || Math.abs(e.clientY-drag.y)>8) {
+      aim(table.column(e.clientX,e.clientY));
+      if(drag.fromBar) table.dragTo(e.clientX,drag.y-e.clientY);
+    }
   };
   function cancelDrag() {
+    if(drag) table.release();
     drag=null;
     game.classList.remove('aiming');
   }
@@ -438,12 +362,14 @@
   play.onpointerup=e=>{
     if (!drag || drag.id!==e.pointerId) return;
     const {x,y,fromBar}=drag;
-    cancelDrag();
+    drag=null;
+    game.classList.remove('aiming');
     const dy=y-e.clientY, distance=Math.hypot(e.clientX-x,dy);
     const r=board.getBoundingClientRect();
-    if (e.clientX<r.left-15 || e.clientX>r.right+15) return;
-    if (dy>=12) fire(column(e.clientX));
-    else if (distance<=11) fire(fromBar ? aimed : column(e.clientX));
+    if (e.clientX<r.left-15 || e.clientX>r.right+15) return table.release();
+    if (dy>=12) fire(table.column(e.clientX,e.clientY));
+    else if (distance<=11) fire(fromBar ? aimed : table.column(e.clientX,e.clientY));
+    else table.release();
   };
   $('launcher').onclick=e=>{ if (e.detail===0) fire(aimed); };
   document.addEventListener('keydown',e=>{
