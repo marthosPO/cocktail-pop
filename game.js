@@ -45,15 +45,35 @@
   }
 
   // Gesture-driven Web Audio effects. No recordings or background audio.
-  let sound = read('sound') !== 'off', context, master;
+  let sound = read('sound') !== 'off', context, master, levelMeter;
+  const samples = new Float32Array(256);
+  let checking = false, meterUntil = 0;
+  // Light up the speaker in response to the game's own output.
+  function watchOutput() {
+    if (!sound || !levelMeter || performance.now()>meterUntil) {
+      checking = false;
+      return;
+    }
+    checking = true;
+    levelMeter.getFloatTimeDomainData(samples);
+    if (samples.some(v=>Math.abs(v)>.004)) {
+      $('audio').classList.add('playing');
+      clearTimeout(watchOutput.dim);
+      watchOutput.dim = setTimeout(()=>$('audio').classList.remove('playing'),650);
+    }
+    requestAnimationFrame(watchOutput);
+  }
   function unlock() {
     if (!sound) return;
     try {
       if (!context) {
         context = new (window.AudioContext || window.webkitAudioContext)();
         master = context.createGain();
-        master.gain.value = .48;
+        master.gain.value = .64;
         master.connect(context.destination);
+        levelMeter = context.createAnalyser();
+        levelMeter.fftSize = samples.length;
+        master.connect(levelMeter);
       }
       if (context.state !== 'running') context.resume().catch(() => {});
     } catch {}
@@ -71,6 +91,8 @@
     osc.connect(amp).connect(master);
     osc.start(t);
     osc.stop(t+duration+.01);
+    meterUntil = Math.max(meterUntil,performance.now()+1000*(duration+delay)+250);
+    if (!checking) watchOutput();
   }
   function pop(chain, n) {
     const f = Math.min(1.65, 1 + (chain - 1) * .09);
@@ -91,7 +113,8 @@
     save('sound',sound ? 'on' : 'off');
     audioButton();
     unlock();
-    if (master) master.gain.value = sound ? .48 : 0;
+    if (master) master.gain.value = sound ? .64 : 0;
+    if (!sound) $('audio').classList.remove('playing');
     blip(560,960,.17,.24);
   };
 
@@ -156,7 +179,7 @@
     } else if (turns===0) {
       message('<b>'+level+'단계</b> · 칵테일 '+target()+'잔을 터뜨려 봐!');
     } else if (state.board.some(col=>col.length>=7)) {
-      message('<b>점선 주의!</b> 잔이 넘어가면 게임이 끝나 · 추가까지 '+turnsLeft()+'회',true);
+      message('<b>점선 주의!</b> '+turnsLeft()+'번 더 빗나가면 한 줄 추가',true);
     } else if (turnsLeft()===1) {
       message('한 번 더 빗나가면 <b>한 줄 추가!</b>',true);
     } else {

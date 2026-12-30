@@ -8,11 +8,11 @@
     </linearGradient>
     <g id="word">
       <path d="M0 4h41v44M0 29h39M71 0v50m0-25h15M7 74h63v29"/>
-      <path d="M147 8h-38v84l38-4m-37-40h32m10-3h15M170 2v96M198 0v102" transform="rotate(-2 151 50)"/>
-      <path d="M271 21a23 21 0 1 1-46 0 23 21 0 0 1 46 0M302 0v42M235 60h67v21h-67v21h69"/>
+      <path d="M145 8h-36v84l36-4m-36-40h22M155 46h15M170 2v96M198 0v102" transform="rotate(-2 151 50)"/>
+      <path d="M271 16a23 18 0 1 1-46 0 23 18 0 0 1 46 0M302-2v36M235 58h67v23h-67v23h69"/>
     </g>
     <g id="pop">
-      <path d="M344 1h53m-52 43h52M354 3v38m33-38v38M426-3v48m0-24h16M354 63v41h72V63m-68 17h65"/>
+      <path d="M344 0h53m-52 37h52M354 3v32m33-32v32M426-3v41m0-20h16M354 60v45h72V60m-68 20h65"/>
       <path d="M470 1l-1 65 12-65Zm-3 94h1" transform="rotate(9 470 56)"/>
     </g>
     <g id="title"><use xlink:href="#word"/><use xlink:href="#pop"/></g>
@@ -22,11 +22,11 @@
     <use xlink:href="#title" stroke="#291343" stroke-width="44" y="7"/>
     <use xlink:href="#title" stroke="#883777" stroke-width="39" y="5"/>
     <use xlink:href="#title" stroke="#461d56" stroke-width="37"/>
-    <use xlink:href="#title" stroke="#af434e" stroke-width="23" y="4"/>
-    <use xlink:href="#title" stroke="white" stroke-width="23" y="-1"/>
-    <use xlink:href="#word" stroke="url(#lemon)" stroke-width="21"/>
-    <use xlink:href="#pop" stroke="url(#pink)" stroke-width="21"/>
-    <path d="M-3-1h17m51 0v12m40-9h16m72 21v9M229 12q3-7 12-8m-9 50h12M340-5h11m69 4v11M349 64v7M477-2l-2 12" stroke="#fff" opacity=".88" stroke-width="5"/>
+    <use xlink:href="#title" stroke="#af434e" stroke-width="18" y="3"/>
+    <use xlink:href="#title" stroke="white" stroke-width="18" y="-1"/>
+    <use xlink:href="#word" stroke="url(#lemon)" stroke-width="16.5"/>
+    <use xlink:href="#pop" stroke="url(#pink)" stroke-width="16.5"/>
+    <path d="M-3 0h17m52 0v11m40-7h16m72 21v9M227 11q4-7 12-9m-7 52h12M342-4h11m69 4v11M350 63v7M477-2l-2 12" stroke="#fff" opacity=".88" stroke-width="4"/>
   </g>
   <use xlink:href="#shine" transform="translate(21 92) scale(.94)"/>
   <use xlink:href="#shine" transform="translate(145 18) scale(.72)"/>
