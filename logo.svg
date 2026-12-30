@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 550 152" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="lemon" x2="0" gradientUnits="userSpaceOnUse" y1="-6" y2="108">
+      <stop stop-color="#fffde4"/><stop offset=".37" stop-color="#fff59d"/><stop offset=".54" stop-color="#ffe052"/><stop offset="1" stop-color="#ffac28"/>
+    </linearGradient>
+    <linearGradient id="pink" x2="0" gradientUnits="userSpaceOnUse" y1="-8" y2="104">
+      <stop stop-color="#ffe5f4"/><stop offset=".44" stop-color="#ff90bc"/><stop offset=".48" stop-color="#ff79a8"/><stop offset="1" stop-color="#ff3f86"/>
+    </linearGradient>
+    <g id="word">
+      <path d="M0 4h41v44M0 29h39M71 0v50m0-25h15M7 74h63v29"/>
+      <path d="M147 8h-38v84l38-4m-37-40h32m10-3h15M170 2v96M198 0v102" transform="rotate(-2 151 50)"/>
+      <path d="M271 21a23 21 0 1 1-46 0 23 21 0 0 1 46 0M302 0v42M235 60h67v21h-67v21h69"/>
+    </g>
+    <g id="pop">
+      <path d="M344 1h53m-52 43h52M354 3v38m33-38v38M426-3v48m0-24h16M354 63v41h72V63m-68 17h65"/>
+      <path d="M470 1l-1 65 12-65Zm-3 94h1" transform="rotate(9 470 56)"/>
+    </g>
+    <g id="title"><use xlink:href="#word"/><use xlink:href="#pop"/></g>
+    <path id="shine" d="M0-19Q2-2 15 0 2 2 0 19-2 2-15 0-2-2 0-19" fill="#fff9cb" stroke="#ffb33f" stroke-width="2"/>
+  </defs>
+  <g transform="translate(42 27) rotate(-2 240 55) skewX(-5)">
+    <use xlink:href="#title" stroke="#291343" stroke-width="44" y="7"/>
+    <use xlink:href="#title" stroke="#883777" stroke-width="39" y="5"/>
+    <use xlink:href="#title" stroke="#461d56" stroke-width="37"/>
+    <use xlink:href="#title" stroke="#af434e" stroke-width="23" y="4"/>
+    <use xlink:href="#title" stroke="white" stroke-width="23" y="-1"/>
+    <use xlink:href="#word" stroke="url(#lemon)" stroke-width="21"/>
+    <use xlink:href="#pop" stroke="url(#pink)" stroke-width="21"/>
+    <path d="M-3-1h17m51 0v12m40-9h16m72 21v9M229 12q3-7 12-8m-9 50h12M340-5h11m69 4v11M349 64v7M477-2l-2 12" stroke="#fff" opacity=".88" stroke-width="5"/>
+  </g>
+  <use xlink:href="#shine" transform="translate(21 92) scale(.94)"/>
+  <use xlink:href="#shine" transform="translate(145 18) scale(.72)"/>
+  <use xlink:href="#shine" transform="translate(356 119) scale(.82)"/>
+  <use xlink:href="#shine" transform="translate(530 88) scale(.85)"/>
+  <circle cx="539" cy="61" r="4" fill="#fff8b0"/>
+  <circle cx="14" cy="61" r="4" fill="#ff9bc9"/>
+</svg>

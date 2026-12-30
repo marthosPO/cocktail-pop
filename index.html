@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#311450">
+  <meta name="description" content="노을빛 바다에서 즐기는 칵테일 팝! 잔을 위로 밀어 같은 칵테일 3개를 모으고 연쇄 팝에 도전해 보세요.">
+  <meta property="og:title" content="칵테일 팝! 🍹">
+  <meta property="og:description" content="같은 칵테일 세 잔을 모으면 톡! 무료로 즐기는 해변 퍼즐 게임">
+  <meta property="og:image" content="sunset.png">
+  <title>칵테일 팝! 🍹</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+  <script defer src="drinks.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffffac"/><stop offset=".42" stop-color="#ffde53"/><stop offset="1" stop-color="#ff871a"/></linearGradient>
+    <linearGradient id="berry" x2="0" y2="1"><stop stop-color="#ffe3e1"/><stop offset=".45" stop-color="#ff76a2"/><stop offset="1" stop-color="#ff3280"/></linearGradient>
+  </defs>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9H2v6h4l5 4V5L6 9Z" fill="currentColor"/><path d="M15 8.5q3 3.5 0 7M18 5q6 7 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M4 9H2v6h4l5 4V5L6 9Z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><path stroke-width="3" d="M6.7 8a5.4 5.1 0 1 1 9.6 2.8C15 12.5 12 12.3 12 15"/><circle cx="12" cy="20" r=".9" fill="currentColor"/></symbol>
+  <symbol id="star" viewBox="0 0 40 40"><path d="M17 5Q20 0 23 5l4 8 9 1q5 1 1 6l-6 6 1 9q.2 4-4 2l-8-4-8 4q-5 2-4-3l1-8-6-6q-4-5 1-6l9-1Z" fill="url(#gold)" stroke="#fff5ac" stroke-width="1.5"/><path d="m9 17 7-1 4-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="crown" viewBox="0 0 42 40"><path d="m4 11 9 7 8-12 8 12 9-7-4 18H8Z M9 32h24v3H9Z" fill="url(#gold)" stroke="#ffe698" stroke-width="1.5" stroke-linejoin="round"/><g fill="#fff3a1"><circle cx="4" cy="10" r="3"/><circle cx="21" cy="5" r="3"/><circle cx="38" cy="10" r="3"/></g><path d="m21 16 3 5-3 4-3-4Z" fill="#ff4284"/></symbol>
+  <symbol id="bulb" viewBox="0 0 36 36"><path d="M13 25c0-4-6-5-6-12a11 11 0 1 1 22 0c0 7-6 8-6 12Z" fill="url(#gold)" stroke="#fff2a5" stroke-width="1.6"/><path d="M14 28h8m-6 4h4M12 12q1-5 6-5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" fill="none"/><path d="m15 16 3 3 3-3m-3 3v6" stroke="#fc8b13" stroke-width="2" fill="none"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2m-5 .5H20V3M20 15a8 8 0 0 1-14 3l-2-2m5-.5H4V21"/></symbol>
+  <symbol id="spark" viewBox="0 0 30 36"><path d="M14 0q2 16 16 18-14 1-16 18Q12 20 0 18 12 17 14 0" fill="currentColor"/></symbol>
+</svg>
+<main aria-label="칵테일 팝">
+  <div class="game">
+    <header>
+      <button id="about" class="circle" aria-label="게임 방법과 다시 시작" title="게임 방법"><svg class="icon"><use href="#help"/></svg></button>
+      <h1 aria-label="칵테일 팝!"><img src="logo.svg" alt="칵테일 팝!" draggable="false"></h1>
+      <button id="audio" class="circle" aria-label="효과음 끄기" title="효과음 끄기"><svg class="icon"><use href="#sound"/></svg></button>
+    </header>
+    <section class="cabinet" aria-label="칵테일 퍼즐">
+      <div class="hud">
+        <div class="stat"><svg><use href="#star"/></svg><div>점수<strong id="score">0</strong></div></div>
+        <div class="goal"><div><strong id="level">1단계</strong><span id="progress"></span></div>
+          <div class="track"><div id="meter"></div></div>
+        </div>
+        <div class="stat"><svg><use href="#crown"/></svg><div>최고 점수<strong id="best">0</strong></div></div>
+      </div>
+      <div id="play" tabindex="0" aria-label="게임판. 좌우 방향키로 열을 고르고 위 방향키로 발사하세요.">
+        <div id="board">
+          <div id="tiles"></div>
+          <div id="danger"></div>
+          <div id="guide"><div class="dashes"></div><svg viewBox="0 0 60 46"><path d="m8 22 22-16 22 16M12 40l18-13 18 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/></svg></div>
+          <div id="pieces" aria-hidden="true"></div>
+          <div id="fx" aria-hidden="true"></div>
+        </div>
+        <div class="bar">
+          <button id="swapBtn" class="small" aria-label="다음 칵테일과 교환">
+            <span id="next"></span><span>다음<svg class="icon"><use href="#swap"/></svg></span>
+          </button>
+          <div id="launcher" role="button" tabindex="0" aria-label="칵테일 발사">
+            <div class="ring"></div><div id="glass"></div>
+          </div>
+          <button id="hintBtn" class="small"><svg><use href="#bulb"/></svg>힌트</button>
+        </div>
+      </div>
+    </section>
+    <div class="caption"><div id="tip" aria-live="polite"></div></div>
+    <div id="reader" class="sr" aria-live="polite"></div>
+  </div>
+</main>
+<dialog id="modal" aria-labelledby="heading">
+  <div id="medal"></div>
+  <h2 id="heading"></h2>
+  <div id="story"></div>
+  <button id="primary"></button>
+  <button id="secondary"></button>
+</dialog>
+<noscript>칵테일 팝을 즐기려면 자바스크립트를 켜 주세요.</noscript>
+</body>
+</html>
