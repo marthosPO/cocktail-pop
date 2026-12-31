@@ -333,6 +333,7 @@ globalThis.openBar = function(stage,colors,reduce) {
     release();
   }
   init();resize();
+  globalThis.cellarArt?.image.addEventListener('load',request,{once:true});
   for(const layer of [floor,dust])layer.addEventListener('contextrestored',request);
   function resume(){
     if(document.hidden)return;

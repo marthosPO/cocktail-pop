@@ -1,6 +1,15 @@
 /* Original cocktail illustrations. Each call creates an independent SVG. */
 (() => {
   'use strict';
+  // Original transparent atlas. Bounds, central axis and contact point in pixels.
+  const image = new Image();
+  const frames = [
+    [128,2,332,487,286,453], [597,2,290,493,768,462],
+    [1028,34,388,457,1249,452], [105,512,355,494,286,968],
+    [580,512,380,495,742,966], [1030,503,416,501,1257,971]
+  ];
+  globalThis.cellarArt = {image,frames};
+  image.src='cellar.png';
   const ink = '#351843', pearl = '#fffefa', ice = '#c6ffff';
   const line = (c, w) => c ? ` stroke="${c}" stroke-width="${w}"` : '';
   const p = (d, c, s, w = 2) => `<path d="${d}" fill="${c}"${line(s,w)}/>`;

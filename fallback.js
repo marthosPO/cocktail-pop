@@ -12,6 +12,39 @@ globalThis.softBar = function softBar(canvas,camera) {
     return {W,H,U,X:W/2,Y,depth:new Float32Array(W*H)};
   });
 
+  // Map the photographed drink body to the matching height interval of its
+  // mesh. Coordinates are crop rows in the 512px cells, not screen positions.
+  const profiles=[
+    [.354,.738,242,136,302], [.17,.789,363,137,271],
+    [.311,.632,275,149,330], [.073,.784,412,146,330],
+    [.25,.745,341,137,333], [.004,.523,430,270,335]
+  ];
+  let source, atlas, maps;
+  function syncTexture(){
+    const art=globalThis.cellarArt;
+    if(!art?.image || art.image===source || !art.frames?.length) return;
+    if(art.image.complete===false || art.image.naturalWidth===0) return;
+    source=art.image;
+    // One small readback per sheet. Keep the procedural materials if the
+    // browser disallows pixel access (e.g. a local file opened directly).
+    try {
+      const sheet=document.createElement('canvas');
+      sheet.width=768;sheet.height=512;
+      const c=sheet.getContext('2d',{willReadFrequently:true});
+      c.drawImage(source,0,0,sheet.width,sheet.height);
+      const pixels=c.getImageData(0,0,sheet.width,sheet.height).data;
+      maps=profiles.map(([low,high,b,t,w],i)=>{
+        const [left,top,width,height,axis]=art.frames[i];
+        return {low,span:1/(high-low),axis:axis*.5,wide:w*.5,
+          bottom:(b+512*Math.floor(i/3))*.5,range:(b-t)*.5,
+          x0:Math.ceil(left*.5),x1:Math.floor((left+width-1)*.5),
+          y0:Math.ceil(top*.5),y1:Math.floor((top+height-1)*.5)};
+      });
+      atlas=pixels;
+      cache.clear();
+    } catch { atlas=null; }
+  }
+
   function mesh(type) {
     if (meshes[type]) return meshes[type];
     const faces = [];
@@ -43,6 +76,7 @@ globalThis.softBar = function softBar(canvas,camera) {
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const vy = Math.sin(pitch), vz = Math.cos(pitch);
     const half = 1/Math.hypot(-.51,.79+vy,.34+vz);
+    const map=maps?.[type];
     // Reuse the projected vertices across all triangles in this view.
     const P = new Float64Array(18);
     const vertex = (p,n,i) => {
@@ -90,30 +124,58 @@ globalThis.softBar = function softBar(canvas,camera) {
           const h=Math.max(0,(-.51*nx+(.79+vy)*ny+(.34+vz)*nz)*half);
           const h4=h*h*h*h,h16=h4*h4*h4*h4;
           const glint=h16*h16*h4;
-          const strip=Math.max(0,1-Math.abs(nx+.63)*10, .66-Math.abs(nx-.75)*9);
-          let shade=.65+.53*light, alpha=1, shine=glint*126+rim*27;
+          const strip=Math.max(0,1-Math.abs(nx+.63)*18, .74-Math.abs(nx-.75)*16,
+            .48-Math.abs(nx+.53)*33);
+          let shade=.52+.67*light, alpha=1, shine=glint*144+rim*18;
+          let red=r,green=g,blue=b0;
+          const px=(x+.5-X)/U,py=(Y-y-.5)/U;
+          const height=vy*d+vz*py;
+          const noise=((Math.imul(x,73856093)^Math.imul(y,19349663))&1023)/1024;
+          if (atlas && (mat===2 || (mat===0 && type===5 && height<.519))) {
+            // Reconstruct the fragment in model space. The photograph only
+            // supplies the albedo; geometry, perspective and highlights stay 3D.
+            const z=vz*d-vy*py;
+            const dx=px*cos-z*sin, dz=px*sin+z*cos;
+            const top=ny>.78;
+            const fill=Math.min(1,Math.max(0,(height-map.low)*map.span));
+            const tx=Math.min(map.x1,Math.max(map.x0,Math.round(map.axis+dx*map.wide)));
+            const ty=Math.min(map.y1,Math.max(map.y0,Math.round(
+              map.bottom-fill*map.range+(top ? dz*33 : 0))));
+            const index=4*(ty*768+tx);
+            const mix=atlas[index+3]/255*(top ? .38 : .74);
+            red+=(atlas[index]-r)*mix;
+            green+=(atlas[index+1]-g)*mix;
+            blue+=(atlas[index+2]-b0)*mix;
+          }
           if (mat===1) {
-            alpha=Math.min(.94,.064+rim*.54+strip*.7+glint*.32);
-            shade=.9;
-            shine=32*strip+42*glint;
+            const bead=noise>.984 ? (noise-.984)*45 : 0;
+            alpha=Math.min(.97,.036+rim*.62+strip*.68+glint*.3+bead);
+            shade=.79+.18*light;
+            shine=73*strip+76*glint+bead*106;
           } else if (mat===2) {
-            shade=.8+.35*light+.08*(X-x)/U;
-            shine=glint*73+rim*22;
+            const caustic=Math.max(0,1-Math.abs(nx-.38)*3.2);
+            shade=.72+.28*light+.15*caustic+.13*height+.06*(noise-.5);
+            shine=glint*65+rim*24+caustic*12;
+            alpha=.965;
           } else if (mat===3) {
-            alpha=.35+.38*rim+.22*light;
-            shade=.81+.22*light;
-            shine+=25;
+            alpha=Math.min(.94,.2+.44*rim+.29*light+.12*noise);
+            shade=.63+.27*light+.2*noise;
+            shine+=29*strip+noise*28;
           } else if (mat===4) {
-            shade=.54+.56*light;
-            shine+=strip*65+rim*66;
+            alpha=Math.min(.99,.43+rim*.47+strip*.4+glint*.55);
+            shade=.3+.63*light;
+            shine+=strip*119+rim*98;
+          } else {
+            shade+=.13*(noise-.5);
+            if(type===5 && height<.519) shine*=.2;
           }
           const i=4*p;
           const under=(1-alpha)*data[i+3]/255;
           const opacity=alpha+under;
           const rose=Math.max(0,nx)*rim*35;
-          data[i]=((r*shade+shine+rose)*alpha+under*data[i])/opacity;
-          data[i+1]=((g*shade+shine)*alpha+under*data[i+1])/opacity;
-          data[i+2]=((b0*shade+shine+(1-light)*22)*alpha+under*data[i+2])/opacity;
+          data[i]=((red*shade+shine+rose)*alpha+under*data[i])/opacity;
+          data[i+1]=((green*shade+shine)*alpha+under*data[i+1])/opacity;
+          data[i+2]=((blue*shade+shine+(1-light)*22)*alpha+under*data[i+2])/opacity;
           data[i+3]=255*opacity;
         }
       }
@@ -137,6 +199,7 @@ globalThis.softBar = function softBar(canvas,camera) {
   }
 
   return function draw(items,project,pixel) {
+    syncTexture();
     ctx.save();
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -144,6 +207,7 @@ globalThis.softBar = function softBar(canvas,camera) {
     ctx.imageSmoothingQuality='high';
     const slope=camera ? camera.sin/camera.cos : .5;
     const distance=item=>item.z+(item.y||0)*slope;
+    const views=[];
     for (const item of [...items].sort((a,b)=>distance(a)-distance(b))) {
       const {type,x,y=0,z,scale=1,yaw=0,tilt=0,flash=0}=item;
       if (scale<=0) continue;
@@ -164,6 +228,21 @@ globalThis.softBar = function softBar(canvas,camera) {
       const lean=(foot.x-head.x)/projected;
       const rise=Math.max(size*.78,Math.min(size*1.22,(foot.y-head.y)/projected));
       const view=sprite(type,yaw,pitch,large);
+      views.push({view,size,lean,rise,foot,tilt,flash,X,Y});
+      if(item.reflect){
+        // Let the lacquer pick up a faint, foreshortened reflection. Keep
+        // its height within the front lip, even for the oversized hand glass.
+        const limit=Number.isFinite(camera?.front) ? project(0,0,camera.front-.27).y : canvas.height;
+        const drop=Math.min(.46*rise,(limit-foot.y)/Y);
+        if(drop>0){
+          ctx.globalAlpha=.14;
+          ctx.setTransform(size,0,-lean,-drop,foot.x,foot.y);
+          ctx.drawImage(view,-X,-Y);
+        }
+      }
+    }
+    ctx.globalAlpha=1;
+    for(const {view,size,lean,rise,foot,tilt,flash,X,Y} of views){
       ctx.setTransform(size,0,lean,rise,foot.x,foot.y);
       if (tilt) ctx.rotate(-tilt);
       ctx.drawImage(view,-X,-Y);

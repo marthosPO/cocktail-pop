@@ -7,13 +7,28 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const names = ['체리 마티니','블루 하와이','오렌지 선라이즈','라임 모히토','포도 피즈','코코넛 콜라다'];
   const colors = ['#ff739c','#53f2ff','#ffc942','#aeff61','#d99aff','#ffda86'];
-  // Keep one decoded vector per flavor instead of rebuilding every path on every turn.
+  // Small vector placeholders remain available while the shared atlas loads.
   const images = names.map((_, i) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drinkSVG(i)));
   const art = type => {
-    const img = new Image();
-    img.alt = '';
-    img.src = images[type];
-    img.draggable = false;
+    const img = document.createElement('span');
+    img.className='drink-icon';
+    img.setAttribute('aria-hidden','true');
+    const {image,frames}=cellarArt;
+    const [x,y,w,h]=frames[type];
+    // Square crop with space for garnish, centred on the actual silhouette.
+    const size=Math.max(w,h);
+    const show=()=>{
+      if(!image.naturalWidth)return;
+      const px=100*(x+(w-size)/2)/(image.naturalWidth-size);
+      const py=100*(y+(h-size)/2)/(image.naturalHeight-size);
+      img.style.background='url(cellar.png) '+px+'% '+py+'% / '+
+        image.naturalWidth/size*100+'% '+image.naturalHeight/size*100+'% no-repeat';
+    };
+    if(image.complete && image.naturalWidth)show();
+    else {
+      img.style.background='url("'+images[type]+'") center/contain no-repeat';
+      image.addEventListener('load',show,{once:true});
+    }
     return img;
   };
   document.querySelector('link[rel=icon]').href = images[0];

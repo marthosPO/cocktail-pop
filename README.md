@@ -28,6 +28,7 @@ Node.js 환경에서는 다음 명령으로 시작 배치, 매칭, 연쇄, 힌�
 ```sh
 node engine.test.cjs
 node bar.test.cjs
+node counter.test.cjs
 ```
 
 정적 호스팅을 사용한다면 저장소 루트를 게시 디렉터리로 지정하세요.
@@ -38,7 +39,8 @@ node bar.test.cjs
 - `game.js`는 입력, 점수, 단계를 관리하고 `foley.js`는 슬라이드와 충돌, 파손 효과음을 합성합니다.
 - `glasses.js`에서 칵테일 6종의 입체 모형을 만들고 `renderer.js`에서 WebGL로 그립니다. 그래픽 가속을 사용할 수 없는 환경에서는 `fallback.js`가 같은 모형을 미리 그려 재사용합니다.
 - `bar.js`는 원근 투영, 조준, 미끄러짐, 파편과 음료의 움직임을 처리합니다.
-- `drinks.js`와 `logo.svg`는 다음 잔과 도움말에 쓰는 작은 벡터 그림과 한글 제목입니다.
+- `cellar.png`는 게임용으로 생성한 실사풍 칵테일 여섯 잔입니다. 3D 잔의 음료, 얼음과 과일에 질감으로 입히고 다음 잔과 도움말에도 사용합니다. 로컬 파일 접근이 제한된 브라우저에서는 기본 3D 재질로 표시합니다.
+- `drinks.js`에는 잔별 이미지 좌표와 대체 벡터 그림이 있습니다. `logo.svg`는 한글 제목이고 `counter.svg`는 애니메이션과 분리된 바닥판입니다.
 - `sunset.png`는 게임을 위해 생성한 노을빛 해변 배경입니다.
 
 [MIT 라이선스](LICENSE) · marthosPO
