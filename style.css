@@ -2,7 +2,7 @@
 :root{color-scheme:dark;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;color:white;--safe:calc(env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px))}
 body{margin:0;min-height:100vh;min-height:100dvh;background:#291257 url(sunset.png) center/100% 100% no-repeat;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;overflow-x:hidden}
 main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(#1c083919 0%,transparent 41%,#3b102408 70%,#18072842)}
-.game{position:relative;width:min(100vw,60vh,700px);width:min(100vw,(100dvh - var(--safe))*.60,750px);container-type:inline-size;isolation:isolate}
+.game{position:relative;width:min(100vw,66vh,950px);width:min(100vw,(100dvh - var(--safe))*.66,950px);container-type:inline-size;isolation:isolate}
 .defs,.sr{position:absolute;pointer-events:none;overflow:hidden}
 .sr{height:1px;width:1px;clip-path:inset(50%)}
 button,#launcher{color:inherit;background:none;border:0;font:inherit;font-weight:850;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .16s,filter .16s}
@@ -12,8 +12,8 @@ button:disabled{cursor:default}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(1.22)}}
 svg,img{display:block;pointer-events:none}
 .icon{stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none;width:54%;height:54%}
-header{display:flex;height:16.3cqw;align-items:center;justify-content:space-between;padding:0 5.9cqw 1cqw}
-h1{width:63%;margin:0;filter:drop-shadow(0 .9cqw .9cqw #2c093961)}
+header{display:flex;height:13.8cqw;align-items:center;justify-content:space-between;padding:0 9.5cqw .6cqw}
+h1{width:56%;margin:0;filter:drop-shadow(0 .9cqw .9cqw #2c093961)}
 h1 img{width:100%}
 .circle,.small{display:flex;align-items:center;justify-content:center;border:1.5px solid #f7d5ff99;box-shadow:inset 0 .6cqw .4cqw #fff2,inset 0 -.68cqw .3cqw #200e4f66,0 .65cqw 0 #2b0e50aa,0 1cqw 3cqw #27023b66;background:linear-gradient(160deg,#7042a7ed,#39236ced 80%);text-shadow:0 2px 2px #260f47}
 .circle{width:8.4cqw;height:8.4cqw;border-radius:50%}
@@ -31,13 +31,13 @@ h1 img{width:100%}
 #progress{font-size:2.18cqw;font-weight:800;white-space:nowrap}
 .track{background:#170e38;border-radius:20px;box-shadow:0 .3cqw #a083cd66,inset 0 .4cqw .6cqw #130921;height:1.75cqw;overflow:hidden}
 #meter{border-radius:inherit;height:100%;width:0;background:linear-gradient(180deg,#92fff7,#27e4bd 53%,#04bdaa);transition:width .4s ease}
-#play{position:relative;touch-action:none;outline:none;cursor:crosshair;margin-top:-1.3cqw}
+#play{position:relative;touch-action:none;outline:none;cursor:crosshair;margin-top:.15cqw}
 #play:focus-visible{outline:0}
 #play:focus-visible #launcher{outline:2px dashed #ffe696}
-#board{position:relative;width:100%;aspect-ratio:1/1.245}
+#board{position:relative;width:100%;aspect-ratio:1/1.17}
 #board canvas,#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #board canvas{display:block}
-.bar{position:absolute;inset:auto 0 6.5cqw;height:16cqw;display:flex;align-items:center;justify-content:space-between;padding:0 9cqw;pointer-events:none}
+.bar{position:absolute;inset:auto 0 10.2cqw;height:16cqw;display:flex;align-items:center;justify-content:space-between;padding:0 8.5cqw;pointer-events:none}
 .bar>*{pointer-events:auto}
 .small{height:11cqw;min-width:20.5cqw;gap:.7cqw;padding:0 2.1cqw;font-size:2.7cqw;font-weight:bold;border-radius:4cqw;background:linear-gradient(155deg,#704278,#3a1f59);border-color:#ffd598e6}
 .small span:last-child{display:flex;gap:.55cqw;align-items:center}
@@ -45,15 +45,13 @@ h1 img{width:100%}
 #next{width:9.5cqw;height:9.5cqw;margin-left:-1.1cqw}
 #next img{width:100%;height:100%}
 #hintBtn>svg{height:6.4cqw;width:6.4cqw;filter:drop-shadow(0 0 .7cqw #ffb02980)}
-#launcher{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:25cqw;height:20cqw;cursor:grab;touch-action:none;border-radius:40%}
-.caption{height:7.6cqw;padding-top:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
+#launcher{position:absolute;bottom:-1.9cqw;left:50%;transform:translateX(-50%);width:26cqw;height:27cqw;cursor:grab;touch-action:none;border-radius:40%}
+.caption{height:6.7cqw;padding-top:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
 #tip{font-size:2.7cqw;letter-spacing:-.08cqw;color:#fff9fe;font-weight:750;line-height:1.4;text-shadow:0 1px 2px #170625;background:#210d40cb;box-shadow:0 0 1cqw #24093333;border:1px solid #ffc2f139;padding:1.1cqw 4cqw;border-radius:6cqw}
 #tip b{color:#ffea88}
 #tip.warn b{color:#ff9ca5}
 #tip:empty{visibility:hidden}
-.busy #guide,.busy #glass{visibility:hidden}
-.busy .tile.target{box-shadow:none;background:#bbabff08}
-.aiming #play{cursor:grabbing}
+.aiming .small,.busy .small{opacity:.18;pointer-events:none}
 .points{position:absolute;pointer-events:none}
 .points{white-space:nowrap;font-size:5.6cqw;letter-spacing:-.16cqw;font-weight:1000;line-height:1.1;color:#fff8a8;text-shadow:0 .6cqw .25cqw #541249,0 0 1.2cqw #fb397a;-webkit-text-stroke:1.3cqw #691c5f;paint-order:stroke fill}
 .aiming #play,.aiming #launcher{cursor:grabbing}
@@ -72,5 +70,18 @@ dialog button{font-size:16px;border-radius:16px;width:100%;height:45px}
 #primary{background:linear-gradient(#ff89aa,#f04479);border:1px solid #ffcee3;box-shadow:0 4px 0 #ae2b61;text-shadow:0 1px 3px #8a1a49;margin:18px 0 7px}
 #secondary{color:#e3d3f7;font-size:14px}
 @media(max-aspect-ratio:6/5){body{background-size:cover;background-position:25% center}}
-@media(max-aspect-ratio:2/3){body{background-size:auto 100%;background-position:7% center}}
+@media(max-aspect-ratio:3/5){
+  body{background-size:auto 100%;background-position:7% center}
+  header{height:20cqw;padding:0 6cqw 1.5cqw}
+  h1{width:68%}
+  .circle{width:10.5cqw;height:10.5cqw}
+  .hud{width:82%;height:13cqw}
+  .stat{font-size:2.6cqw}
+  .stat strong{font-size:4.6cqw}
+  .stat.long strong{font-size:3.6cqw}
+  #level{font-size:3.2cqw}
+  #progress{font-size:2.7cqw}
+  .caption{height:10cqw}
+  #tip{font-size:3.15cqw}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

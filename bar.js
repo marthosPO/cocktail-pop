@@ -1,9 +1,14 @@
 // The playing surface, moving glasses and airborne debris use the same camera.
 globalThis.openBar = function(stage,colors,reduce) {
   'use strict';
-  const step=1.67,launchZ=8.5*step, topZ=-1.46, bottomZ=launchZ+.69;
-  const camera={mid:launchZ/2,sin:Math.SQRT1_2,cos:Math.SQRT1_2,distance:27,top:.51};
-  camera.f=(camera.distance-camera.mid*camera.cos)/8.43;
+  // Looking along the counter. Leave enough space between rows for the
+  // garnish on the next glass to clear the bowl of the one behind it.
+  const step=2.7, launchZ=8.9*step, topZ=-2.69, bottomZ=launchZ+1.22;
+  const tableSize=1.12, handSize=1.89;
+  const pitch=22*Math.PI/180;
+  const camera={mid:launchZ/2,sin:Math.sin(pitch),cos:Math.cos(pitch),distance:62,top:.50};
+  camera.f=(camera.distance-camera.mid*camera.cos)/8.28;
+  camera.front=bottomZ;
   const {mid,sin,cos,distance,f,top}=camera;
   const floor=stage.querySelector('#counter'), dust=stage.querySelector('#debris');
   let screen=stage.querySelector('#models');
@@ -25,7 +30,7 @@ globalThis.openBar = function(stage,colors,reduce) {
     const replacement=screen.cloneNode(false);
     screen.replaceWith(replacement);
     screen=replacement;
-    render=softBar(screen);
+    render=softBar(screen,camera);
     request();
   }
   function init(){
@@ -68,7 +73,7 @@ globalThis.openBar = function(stage,colors,reduce) {
     const a=project(0,0,topZ).y,b=project(0,0,bottomZ).y;
     const gold=gradient(c,a,b,[[0,'#ffedbc'],[.28,'#a05648'],[.64,'#ffc78c'],[.75,'#ea9463'],[1,'#ffebbd']]);
     const lacquer=gradient(c,a,b,[[0,'#351433'],[.28,'#2a1836'],[.59,'#39203a'],[.82,'#47203b'],[1,'#321930']]);
-    const border=gradient(c,b-1,b+.044*width,[[0,'#ed9665'],[.1,'#652445'],[.26,'#813350'],[.83,'#311326'],[1,'#160c20']]);
+    const border=gradient(c,b-1,b+.052*width,[[0,'#ffe39f'],[.075,'#b75431'],[.14,'#592234'],[.34,'#883a38'],[.84,'#401827'],[1,'#1c0b17']]);
     c.save();c.shadowColor='#130222bb';c.shadowBlur=width*.04;c.shadowOffsetY=width*.03;
     quad(c,-3.96,3.96,topZ,bottomZ,'#1e0e24');c.restore();
     path(c,[project(-3.96,0,bottomZ),project(3.96,0,bottomZ),project(3.92,-.47,bottomZ),project(-3.92,-.47,bottomZ)],border);
@@ -81,13 +86,14 @@ globalThis.openBar = function(stage,colors,reduce) {
     path(c,[project(-3.58,0,topZ+.22),project(3.58,0,topZ+.22),project(3.58,0,bottomZ-.27),project(-3.58,0,bottomZ-.27)],'#0000');
     c.clip();
     glow(c,width*.27,a,width*.35,width*.74,'#ed736239');
+    glow(c,width*.32,b,width*.36,width*.4,'#ff8b4544');
     glow(c,width*.68,b,width*.33,width*.73,'#3b83ff32');
     glow(c,width*.75,a,width*.22,width*.45,'#f54fbe29');
     let seed=47;
     function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
     // Fine streaks in the glossy bar top run toward the horizon.
     for(let i=0;i<800;i++){
-      const x=rand()*7.3-3.65, z=topZ+rand()*16, len=rand()*10;
+      const x=rand()*7.3-3.65, z=topZ+rand()*(bottomZ-topZ), len=rand()*17;
       path(c,[project(x,0,z),project(x-.004,0,z+len*.45),project(x+.015,0,z+len)],null,
         rand()>.5?'#ffdcac0b':'#0c011b1a',width*(rand()*.0014+.0003));
     }
@@ -105,7 +111,7 @@ globalThis.openBar = function(stage,colors,reduce) {
     for(const side of [-1,1]){
       const x=side*3.82;
       quad(c,x-.026,x+.026,topZ+.22,bottomZ-.14,'#ffad80');
-      for(let z=topZ+.58;z<bottomZ-.3;z+=1.32){
+      for(let z=topZ+.58;z<bottomZ-.3;z+=2.22){
         const p=project(x,0,z);
         glow(c,p.x,p.y,.29*p.s,.27*p.s,'#ff84329e',.12);
         oval(c,p,.058*p.s,.046*p.s,'#fffaca','#ffd47a');
@@ -114,13 +120,13 @@ globalThis.openBar = function(stage,colors,reduce) {
     const lineZ=6.54*step;
     for(let i=0;i<35;i++){
       const x=-3.47+i*.2;
-      quad(c,x,x+.115,lineZ,lineZ+.032,'#fd80a79e');
+      quad(c,x,x+.115,lineZ,lineZ+.058,'#fd80a79e');
     }
     quad(c,-3.9,3.9,bottomZ-.075,bottomZ-.04,'#ffdf9f');
   }
-  const glass=(type,x,z,scale=1)=>({type,x,z,y:0,scale,yaw:0,tilt:0,flash:0});
+  const glass=(type,x,z,scale=tableSize)=>({type,x,z,y:0,scale,yaw:0,tilt:0,flash:0});
   let board=[],objects=[],entrant=null,current=0,aimed=3,launcher=null;
-  let anim=null,frame=0,dragging=false,dragShift=0,shake=0,ready=false;
+  let anim=null,frame=0,ready=false;
   const shards=[],splashes=[];
   function rebuild(cols){
     board=cols;
@@ -134,13 +140,18 @@ globalThis.openBar = function(stage,colors,reduce) {
   }
   function shadow(item){
     const p=project(item.x,0,item.z), s=p.s*item.scale, color=colors[item.type];
-    glow(ctx,p.x,p.y+s*.065,s*.52,s*.31,'#12051cbd',.24);
-    glow(ctx,p.x,p.y+s*.17,s*.42,s*.55,color+'3c',.1);
-    glow(ctx,p.x,p.y+s*.02,s*.3,s*.15,'#140c23d0');
-    oval(ctx,p,.19*s,.12*s,null,'#ffe3fc55',.014*s);
+    glow(ctx,p.x+s*.045,p.y+s*.015,s*.47,s*.175,'#11051ecb',.25);
+    glow(ctx,p.x,p.y+s*.13,s*.32,s*.32,color+'32',.12);
+    glow(ctx,p.x,p.y+s*.01,s*.28,s*.095,'#140c23d0');
+    oval(ctx,p,.19*s,.072*s,null,'#ffe3fc55',.012*s);
     if(item===entrant) {
-      path(ctx,[project(item.x-.21,0,item.z),project(item.x-.08,0,Math.min(launchZ,item.z+1.8)),
-        project(item.x+.2,0,item.z)],color+'48');
+      const end=Math.min(launchZ+.35,item.z+3.1);
+      const trail=gradient(ctx,p.y,project(item.x,0,end).y,[[0,color+'60'],[1,color+'00']]);
+      quad(ctx,item.x-.155,item.x+.155,item.z,end,trail);
+      for(const side of [-1,1]) {
+        const x=item.x+side*.21;
+        path(ctx,[project(x,0,item.z),project(x,0,end)],null,trail,.023*s);
+      }
     }
   }
   function guide(){
@@ -150,20 +161,20 @@ globalThis.openBar = function(stage,colors,reduce) {
     const end=project(x,0,launchZ);
     quad(ctx,x-.475,x+.475,z-.45,launchZ+.34,gradient(ctx,p.y,end.y,[[0,accent+'12'],[1,accent+'32']]));
     glow(ctx,p.x,p.y,.61*p.s,.48*p.s,accent+'6c');
-    oval(ctx,p,.4*p.s,.27*p.s,accent+'48',accent,.023*p.s);
+    oval(ctx,p,.4*p.s,.195*p.s,accent+'48',accent,.023*p.s);
     for(let i=0;i<2;i++){
-      const t=i*.17;
-      path(ctx,[project(x-.17,0,z+t+.03),project(x,0,z+t-.14),project(x+.17,0,z+t+.03)],null,'#fff7ed',.057*p.s);
+      const t=i*.27;
+      path(ctx,[project(x-.17,0,z+t+.03),project(x,0,z+t-.24),project(x+.17,0,z+t+.03)],null,'#fff7ed',.054*p.s);
     }
-    for(let h=z+.72;h<launchZ-.5;h+=.36){
+    for(let h=z+.99;h<launchZ-.8;h+=.57){
       const a=project(x,0,h);
       oval(ctx,a,a.s*.035,a.s*.03,'#fffbefcc');
     }
     if(launcher) {
       const a=project(launcher.x,0,launcher.z);
-      glow(ctx,a.x,a.y,.87*a.s,.52*a.s,accent+'70');
-      oval(ctx,a,.59*a.s,.39*a.s,accent+'27',accent,.024*a.s);
-      oval(ctx,a,.55*a.s,.36*a.s,null,'#fff2d9',.012*a.s);
+      glow(ctx,a.x,a.y,1.02*a.s,.46*a.s,accent+'59');
+      oval(ctx,a,.74*a.s,.31*a.s,accent+'27',accent,.021*a.s);
+      oval(ctx,a,.69*a.s,.282*a.s,null,'#fff2d9',.012*a.s);
     }
   }
   function smash(item){
@@ -184,7 +195,7 @@ globalThis.openBar = function(stage,colors,reduce) {
       if(t>=1){splashes.splice(i,1);continue}
       const p=project(x,0,z),r=p.s*(.15+.78*Math.min(1,t*4));
       ctx.globalAlpha=Math.min(1,2*(1-t));
-      oval(ctx,p,r,r*.62,color+'59',color+'ca',.015*p.s);
+      oval(ctx,p,r,r*.39,color+'59',color+'ca',.015*p.s);
       for(let j=0;j<9;j++){
         const a=j*2.4;
         const k=project(x+Math.sin(a)*r/p.s*1.1,0,z+Math.cos(a)*r/p.s*1.05);
@@ -229,7 +240,10 @@ globalThis.openBar = function(stage,colors,reduce) {
     const items=[...objects];
     if(entrant)items.push(entrant);
     if(ready && launcher)items.push(launcher);
-    items.forEach(shadow);
+    for(const item of items){
+      item.reflect=item===entrant || item===launcher || item.z>=((board[item.x+3]?.length||0)-1)*step;
+      shadow(item);
+    }
     debris(now);
     render(items,project,pixel);
   }
@@ -265,14 +279,14 @@ globalThis.openBar = function(stage,colors,reduce) {
   function choose(x){aimed=x;request()}
   function load(cols,type,x){
     rebuild(cols);entrant=null;ready=true;current=type;
-    launcher=glass(type,0,launchZ,1.39);
+    launcher=glass(type,0,launchZ,handSize);
     choose(x);
   }
   function dragTo(clientX,travel){
     if(!ready)return;
     const r=stage.getBoundingClientRect();
     launcher.x=clamp(((clientX-r.left)/r.width-.5)*width/project(0,0,launchZ).s,-3,3);
-    launcher.z=launchZ-clamp(travel/r.width*5,0,.55);
+    launcher.z=launchZ-clamp(travel/r.width*7.5,0,1.48);
     launcher.yaw=launcher.x*.13;
     launcher.tilt=clamp((launcher.x-(aimed-3))*.05,-.08,.08);
     request();
@@ -281,31 +295,42 @@ globalThis.openBar = function(stage,colors,reduce) {
     if(launcher){launcher.z=launchZ;launcher.x=0;launcher.yaw=0;launcher.tilt=0}
     request();
   }
+  function atHand(clientX,clientY) {
+    const rect=stage.getBoundingClientRect();
+    const dx=Math.abs((clientX-rect.left)/rect.width-.5);
+    const y=(clientY-rect.top)/rect.width;
+    const start=project(0,handSize*1.1,launchZ-.3).y/width;
+    return dx<=.14 && y>=start-.015 && y<project(0,0,bottomZ).y/width;
+  }
   function slideTime(row){
-    return reduce.matches?55:Math.round(350+((8.5-row)*29));
+    return reduce.matches?55:Math.round(343+((8.9-row)*34));
   }
   async function slide(x,row,ms){
-    const from={...launcher}, dest=x-3, goal=row*step;
+    const from={...launcher}, dest=x-3;
+    // Touch the last glass in the lane before bouncing back into its slot.
+    const goal=row ? (row-1)*step+.79*tableSize : 0;
     ready=false;entrant=launcher;launcher=null;
     // First line up along the serving edge, then slide straight up that lane.
     await tween(ms,t=>{
       const k=clamp(t/(.19+.045*Math.abs(dest-from.x)),0,1);
       const p=k*k*(3-2*k);
-      const travel=.64*t+.36*t*t;
+      const travel=1.18*t-.18*t*t;
       entrant.x=from.x+(dest-from.x)*p;
       entrant.z=from.z+(goal-from.z)*travel;
-      entrant.scale=1+(from.scale-1)*(1-p);
-      entrant.yaw=from.yaw*(1-t)+.28*Math.sin(t*3.8);
-      entrant.tilt=.05*Math.sin(t*tau);
+      const shrink=Math.min(1,travel*1.26);
+      entrant.scale=tableSize+(from.scale-tableSize)*(1-shrink)*(1-shrink);
+      entrant.yaw=from.yaw*(1-t)+.32*Math.sin(t*3.8);
+      entrant.tilt=.028*Math.sin(t*tau);
     });
     objects.push(entrant);entrant.key=x+'-'+row;entrant=null;
   }
   async function contact(x,row,hit){
     const group=objects.filter(o=>o.x===x-3);
     const z=group.map(o=>o.z);
-    await tween(hit?84:152,t=>group.forEach((o,i)=>{
+    await tween(hit?90:190,t=>group.forEach((o,i)=>{
       const impact=Math.sin(Math.PI*t)*(.9**(row-i));
-      o.z=z[i]-.17*impact;
+      const rebound=i===row&&row>0 ? (hit ? .09 : 1)*(1-(1-t)**3)*(row*step-z[i]) : 0;
+      o.z=z[i]+rebound-.17*impact;
       o.tilt=.078*impact*(i%2?1:-1);
       o.flash=hit?.3*impact:0;
     }));
@@ -353,5 +378,5 @@ globalThis.openBar = function(stage,colors,reduce) {
   }
   init();resize();
   new ResizeObserver(resize).observe(stage);
-  return {column,choose,load,dragTo,release,slideTime,slide,contact,breakWave,rise,label,reset,step};
+  return {column,choose,load,dragTo,release,slideTime,slide,contact,breakWave,rise,label,reset,step,atHand};
 };

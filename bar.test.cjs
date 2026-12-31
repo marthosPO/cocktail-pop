@@ -114,3 +114,46 @@ try {
   Math.random = originalRandom;
 }
 console.log('Passed 6 meshes,', meshes.reduce((n,m) => n + m.faces, 0), 'triangles and 20 audio cases.');
+
+// Exercise the actual bar projection and input code with a headless canvas stub.
+require('./bar.js');
+function checkTable(width) {
+  const noop=()=>{};
+  const context=new Proxy({createLinearGradient:()=>({addColorStop:noop}),
+    createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]??noop});
+  const canvas=()=>({getContext:()=>context,addEventListener:noop});
+  let paint,project,camera,items;
+  const bounds={width,height:width*1.17,left:20,top:96};
+  globalThis.document={createElement:canvas};
+  globalThis.window={devicePixelRatio:2};
+  globalThis.ResizeObserver=class {observe(){}};
+  globalThis.requestAnimationFrame=cb=>{paint=cb;return 1};
+  globalThis.cocktailRenderer=(screen,cam,toScreen)=>{
+    camera=cam;project=toScreen;
+    return all=>{items=all};
+  };
+  const stage={querySelector:canvas,getBoundingClientRect:()=>bounds};
+  const bar=openBar(stage,Array(6).fill('#ffbbaa'),{matches:true});
+  const cols=Array.from({length:7},()=>[0,1,2,3]);
+  bar.load(cols,0,3);
+  paint(0);
+  const hand=items.at(-1),w=project(0,0,0).x*2;
+  const map=p=>[bounds.left+p.x*width/w,bounds.top+p.y*width/w];
+  assert.ok(camera.sin<.5 && camera.sin>.3);
+  assert.ok(hand.scale>1.7 && hand.scale>items[0].scale);
+  for(const y of [.08,.78,1.01])assert.ok(bar.atHand(...map(project(0,y*hand.scale,hand.z))));
+  for(let x=0;x<7;x++)for(let row=0;row<8;row++){
+    const foot=project(x-3,0,row*bar.step);
+    const rim=project(x-3,.8*items[0].scale,row*bar.step);
+    assert.equal(bar.column(...map(foot)),x);
+    assert.equal(bar.column(...map(rim)),x);
+    assert.ok(rim.y>0 && foot.y<1.17*w);
+    assert.ok(rim.x-.49*rim.s>0 && rim.x+.49*rim.s<w);
+    if(row>0)assert.ok(rim.y>project(x-3,.45,(row-1)*bar.step).y);
+  }
+  assert.ok(project(3.96,0,camera.front).x<w);
+  assert.ok(project(0,-.47,camera.front).y<1.17*w);
+  assert.ok(project(0,1.06*hand.scale,hand.z).y>project(0,0,bar.step*7).y);
+}
+for(const size of [320,390,768,950]) checkTable(size);
+console.log('Passed camera bounds and aiming at 4 widths, 7 lanes and 8 rows.');

@@ -1,7 +1,7 @@
 // A small WebGL renderer for the cocktail meshes. Coordinates are in bar units.
 globalThis.cocktailRenderer = function (canvas, camera, project) {
   const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});
-  if(!gl) return softBar(canvas);
+  if(!gl) return softBar(canvas,camera);
   const program=gl.createProgram();
   function shader(kind,source) {
     const s=gl.createShader(kind);
@@ -19,6 +19,7 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
     uniform vec4 projection;
     uniform vec3 optics;
     uniform float size;
+    uniform float mirror;
     varying vec3 vEye,vN,vColor;
     varying float material,h;
     vec3 rotate(vec3 p) {
@@ -28,12 +29,14 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
     }
     void main() {
       vec3 p=rotate(pos)*size+offset;
+      p.y*=mirror;
       p.z-=projection.x;
       float s=projection.y, c=projection.z, d=projection.w;
       float w=d-c*p.z-s*p.y;
       gl_Position=vec4(p.x*optics.x,(c*p.y-s*p.z)*optics.y+optics.z*w,1.25*w-28.0,w);
       vEye=vec3(0.0,s*d,c*d)-p;
       vN=rotate(normal);
+      vN.y*=mirror;
       vColor=tint;
       material=mat;
       h=pos.y;
@@ -43,6 +46,8 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
     varying vec3 vEye,vN,vColor;
     varying float material,h;
     uniform float flash;
+    uniform float mirror;
+    uniform vec2 reflectionBounds;
     void main(){
       vec3 e=normalize(vEye),n=normalize(vN);
       float ndv=dot(e,n);
@@ -74,6 +79,12 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
       }else if(material>3.5 && material<4.5){
         c=mix(vec3(.26,.32,.62),vColor,.42+.33*light)+strip*.64+spec+rim*.55+fill*.55;
       }else if(material>4.5)c=vColor*(.86+.24*light)+.25*spec+.2*rim;
+      if(mirror<0.) {
+        // Glossy reflection in the lacquer. Fade toward the rim of the glass.
+        float remaining=(gl_FragCoord.y-reflectionBounds.y)/reflectionBounds.x;
+        a*=.19*(1.-smoothstep(.03,.84,h))*smoothstep(.0,.03,remaining);
+        c=mix(c,vec3(.83,.42,.33),.14);
+      }
       c=mix(c,vec3(1.),flash);
       gl_FragColor=vec4(c,min(a,1.));
     }`);
@@ -81,8 +92,9 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const loc=k=>gl.getUniformLocation(program,k);
+  const reflectionBounds=loc('reflectionBounds');
   const projection=loc('projection'),optics=loc('optics'),offset=loc('offset'),
-    turn=loc('turn'),size=loc('size'),flash=loc('flash');
+    turn=loc('turn'),size=loc('size'),flash=loc('flash'),mirror=loc('mirror');
   const store=[], meshes=[];
   function face(a,b,c){
     const [u,v,w]=b.map((k,i)=>k-a[i]),[x,y,z]=c.map((k,i)=>k-a[i]);
@@ -116,10 +128,15 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
     gl.uniform4f(projection,camera.mid,camera.sin,camera.cos,camera.distance);
     const ratio=canvas.width/canvas.height;
     gl.uniform3f(optics,2*camera.f,2*camera.f*ratio,1-2*camera.top*ratio);
-    for(const transparent of [false,true]) {
-      if(transparent) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+    gl.uniform2f(reflectionBounds,canvas.width,canvas.height-project(0,0,camera.front-.27).y);
+    for(const pass of ['reflection','solid','shell']) {
+      const reflection=pass==='reflection', transparent=pass==='shell';
+      if(transparent||reflection) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+      gl.uniform1f(mirror,reflection?-1:1);
+      if(pass==='solid') gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.depthMask(!transparent);
       for(const item of items){
+        if(reflection&&!item.reflect) continue;
         const {type,x,y=0,z,scale=1,yaw=0,tilt=0}=item;
         const [start,count,shell]=meshes[type];
         gl.uniform3f(offset,x,y,z);

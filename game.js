@@ -339,8 +339,7 @@
   play.onpointerdown=e=>{
     if (blocked() || drag || !e.isPrimary || e.button!==0 || e.target.closest('button')) return;
     unlock();
-    const bounds=board.getBoundingClientRect();
-    const fromBar=e.clientY>bounds.top+bounds.width*.935;
+    const fromBar=table.atHand(e.clientX,e.clientY);
     drag={id:e.pointerId, x:e.clientX, y:e.clientY, fromBar};
     play.setPointerCapture(e.pointerId);
     game.classList.add('aiming');
