@@ -143,17 +143,17 @@ function checkTable(width) {
   assert.ok(hand.scale>1.7 && hand.scale>items[0].scale);
   for(const y of [.08,.78,1.01])assert.ok(bar.atHand(...map(project(0,y*hand.scale,hand.z))));
   for(let x=0;x<7;x++)for(let row=0;row<8;row++){
-    const foot=project(x-3,0,row*bar.step);
-    const rim=project(x-3,.8*items[0].scale,row*bar.step);
+    const foot=project(x-3,0,bar.rowZ(row));
+    const rim=project(x-3,.8*items[0].scale,bar.rowZ(row));
     assert.equal(bar.column(...map(foot)),x);
     assert.equal(bar.column(...map(rim)),x);
     assert.ok(rim.y>0 && foot.y<1.17*w);
     assert.ok(rim.x-.49*rim.s>0 && rim.x+.49*rim.s<w);
-    if(row>0)assert.ok(rim.y>project(x-3,.45,(row-1)*bar.step).y);
+    if(row>0)assert.ok(rim.y>project(x-3,.25,bar.rowZ(row-1)).y);
   }
   assert.ok(project(3.96,0,camera.front).x<w);
   assert.ok(project(0,-.47,camera.front).y<1.17*w);
-  assert.ok(project(0,1.06*hand.scale,hand.z).y>project(0,0,bar.step*7).y);
+  assert.ok(project(0,1.06*hand.scale,hand.z).y>project(0,0,bar.rowZ(7)).y);
 }
 for(const size of [320,390,768,950]) checkTable(size);
 console.log('Passed camera bounds and aiming at 4 widths, 7 lanes and 8 rows.');

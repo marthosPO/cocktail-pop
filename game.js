@@ -208,7 +208,7 @@
       const pts=removed.length*10*chain + 5*Math.max(0,combo-1);
       const center=coord=>removed.reduce((n,c)=>n+c[coord],0)/removed.length;
       playEffect('shatter',removed.length,chain);
-      const breaking=table.breakWave(wave,origin*table.step);
+      const breaking=table.breakWave(wave,table.rowZ(origin));
       await wait(85);
       cleared+=removed.length;
       score+=pts;

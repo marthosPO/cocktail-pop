@@ -5,6 +5,9 @@ globalThis.openBar = function(stage,colors,reduce) {
   // garnish on the next glass to clear the bowl of the one behind it.
   const step=2.7, launchZ=8.9*step, topZ=-2.69, bottomZ=launchZ+1.22;
   const tableSize=1.12, handSize=1.89;
+  // Foreshortening is strongest at the far end. Widen those intervals
+  // without closing the gap between the last row and the serving area.
+  const rowZ=row=>step*row+.069*row*(7-row);
   const pitch=22*Math.PI/180;
   const camera={mid:launchZ/2,sin:Math.sin(pitch),cos:Math.cos(pitch),distance:62,top:.50};
   camera.f=(camera.distance-camera.mid*camera.cos)/8.28;
@@ -117,7 +120,7 @@ globalThis.openBar = function(stage,colors,reduce) {
         oval(c,p,.058*p.s,.046*p.s,'#fffaca','#ffd47a');
       }
     }
-    const lineZ=6.54*step;
+    const lineZ=rowZ(6.54);
     for(let i=0;i<35;i++){
       const x=-3.47+i*.2;
       quad(c,x,x+.115,lineZ,lineZ+.058,'#fd80a79e');
@@ -132,7 +135,8 @@ globalThis.openBar = function(stage,colors,reduce) {
     board=cols;
     objects=[];
     cols.forEach((col,i)=>col.forEach((type,j)=>{
-      const item=glass(type,i-3,j*step);
+      const item=glass(type,i-3,rowZ(j));
+      item.row=j;
       item.key=i+'-'+j;
       item.yaw=.16*Math.sin(3*i+5*j);
       objects.push(item);
@@ -157,7 +161,7 @@ globalThis.openBar = function(stage,colors,reduce) {
   function guide(){
     const y=board[aimed]?.length||0;
     if(y>7)return;
-    const x=aimed-3,z=step*y,p=project(x,0,z),accent=colors[current];
+    const x=aimed-3,z=rowZ(y),p=project(x,0,z),accent=colors[current];
     const end=project(x,0,launchZ);
     quad(ctx,x-.475,x+.475,z-.45,launchZ+.34,gradient(ctx,p.y,end.y,[[0,accent+'12'],[1,accent+'32']]));
     glow(ctx,p.x,p.y,.61*p.s,.48*p.s,accent+'6c');
@@ -236,12 +240,12 @@ globalThis.openBar = function(stage,colors,reduce) {
     ctx.clearRect(0,0,width,height);air.clearRect(0,0,width,height);
     ctx.drawImage(bg,0,0);
     if(ready)guide();
-    if(board.some(c=>c.length>=7))quad(ctx,-3.5,3.5,6.54*step,6.54*step+.05,'#ff3b75');
+    if(board.some(c=>c.length>=7))quad(ctx,-3.5,3.5,rowZ(6.54),rowZ(6.54)+.08,'#ff3b75');
     const items=[...objects];
     if(entrant)items.push(entrant);
     if(ready && launcher)items.push(launcher);
     for(const item of items){
-      item.reflect=item===entrant || item===launcher || item.z>=((board[item.x+3]?.length||0)-1)*step;
+      item.reflect=item===entrant || item===launcher || item.row>=(board[item.x+3]?.length||0)-1;
       shadow(item);
     }
     debris(now);
@@ -308,7 +312,7 @@ globalThis.openBar = function(stage,colors,reduce) {
   async function slide(x,row,ms){
     const from={...launcher}, dest=x-3;
     // Touch the last glass in the lane before bouncing back into its slot.
-    const goal=row ? (row-1)*step+.79*tableSize : 0;
+    const goal=row ? rowZ(row-1)+.81*tableSize : 0;
     ready=false;entrant=launcher;launcher=null;
     // First line up along the serving edge, then slide straight up that lane.
     await tween(ms,t=>{
@@ -322,14 +326,15 @@ globalThis.openBar = function(stage,colors,reduce) {
       entrant.yaw=from.yaw*(1-t)+.32*Math.sin(t*3.8);
       entrant.tilt=.028*Math.sin(t*tau);
     });
-    objects.push(entrant);entrant.key=x+'-'+row;entrant=null;
+    objects.push(entrant);entrant.key=x+'-'+row;entrant.row=row;entrant=null;
   }
   async function contact(x,row,hit){
     const group=objects.filter(o=>o.x===x-3);
     const z=group.map(o=>o.z);
+    const touching=hit && row>0 && group[row].type===group[row-1].type;
     await tween(hit?90:190,t=>group.forEach((o,i)=>{
       const impact=Math.sin(Math.PI*t)*(.9**(row-i));
-      const rebound=i===row&&row>0 ? (hit ? .09 : 1)*(1-(1-t)**3)*(row*step-z[i]) : 0;
+      const rebound=i===row&&row>0 ? (touching ? .12 : 1)*(1-(1-t)**3)*(rowZ(row)-z[i]) : 0;
       o.z=z[i]+rebound-.17*impact;
       o.tilt=.078*impact*(i%2?1:-1);
       o.flash=hit?.3*impact:0;
@@ -354,7 +359,7 @@ globalThis.openBar = function(stage,colors,reduce) {
     }
     objects=survivors;
     const original=survivors.map(item=>item.z);
-    const dest=survivors.map(item=>item.z-step*victims.filter(o=>o.x===item.x&&o.z<item.z).length);
+    const dest=survivors.map(item=>rowZ(item.row-victims.filter(o=>o.x===item.x&&o.row<item.row).length));
     if(original.some((v,i)=>dest[i]!==v)){
       await tween(255,t=>{
         const p=1-Math.pow(1-t,3)*Math.cos(t*5);
@@ -366,10 +371,10 @@ globalThis.openBar = function(stage,colors,reduce) {
   async function rise(cols){
     rebuild(cols);
     const z=objects.map(o=>o.z);
-    await tween(325,t=>objects.forEach((o,i)=>o.z=z[i]-step*(1-t)*(1-t)));
+    await tween(325,t=>objects.forEach((o,i)=>o.z=z[i]+(rowZ(o.row-1)-z[i])*(1-t)*(1-t)));
   }
   function label(x,y) {
-    const p=project(x-3,.6,y*step);
+    const p=project(x-3,.6,rowZ(y));
     return {left:clamp(p.x/width, .2,.8)*100+'%',top:Math.max(.1,p.y/height)*100+'%'};
   }
   function reset(){
@@ -378,5 +383,5 @@ globalThis.openBar = function(stage,colors,reduce) {
   }
   init();resize();
   new ResizeObserver(resize).observe(stage);
-  return {column,choose,load,dragTo,release,slideTime,slide,contact,breakWave,rise,label,reset,step,atHand};
+  return {column,choose,load,dragTo,release,slideTime,slide,contact,breakWave,rise,label,reset,rowZ,atHand};
 };

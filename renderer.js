@@ -19,7 +19,7 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
     uniform vec4 projection;
     uniform vec3 optics;
     uniform float size;
-    uniform float mirror;
+    uniform mediump float mirror;
     varying vec3 vEye,vN,vColor;
     varying float material,h;
     vec3 rotate(vec3 p) {
@@ -46,7 +46,7 @@ globalThis.cocktailRenderer = function (canvas, camera, project) {
     varying vec3 vEye,vN,vColor;
     varying float material,h;
     uniform float flash;
-    uniform float mirror;
+    uniform mediump float mirror;
     uniform vec2 reflectionBounds;
     void main(){
       vec3 e=normalize(vEye),n=normalize(vN);
