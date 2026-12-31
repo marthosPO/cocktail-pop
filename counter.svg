@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1170" preserveAspectRatio="none">
+  <title>칵테일 팝 바 테이블</title>
+  <!-- Projected at the same 22-degree camera angle as the glasses in bar.js. -->
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffedbc"/><stop offset=".28" stop-color="#a05648"/>
+      <stop offset=".64" stop-color="#ffc78c"/><stop offset=".75" stop-color="#ea9463"/>
+      <stop offset="1" stop-color="#ffebbd"/>
+    </linearGradient>
+    <linearGradient id="front" x2="0" y2="1">
+      <stop stop-color="#ffe39f"/><stop offset=".075" stop-color="#b75431"/>
+      <stop offset=".14" stop-color="#592234"/><stop offset=".34" stop-color="#883a38"/>
+      <stop offset=".84" stop-color="#401827"/><stop offset="1" stop-color="#1c0b17"/>
+    </linearGradient>
+    <linearGradient id="lacquer" x2="0" y2="1">
+      <stop stop-color="#351433"/><stop offset=".28" stop-color="#2a1836"/>
+      <stop offset=".59" stop-color="#39203a"/><stop offset=".82" stop-color="#47203b"/>
+      <stop offset="1" stop-color="#321930"/>
+    </linearGradient>
+    <radialGradient id="lamp">
+      <stop stop-color="#fffbd9"/><stop offset=".17" stop-color="#fffbd9"/>
+      <stop offset=".24" stop-color="#ffbf64" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#ff7631" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amber">
+      <stop stop-color="#ff9958"/><stop offset="1" stop-color="#ff7755" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue">
+      <stop stop-color="#5e89ff"/><stop offset="1" stop-color="#477aff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grain" patternUnits="userSpaceOnUse" width="39" height="700">
+      <path d="M1 55v242m4 220v161M12 0v370m-4 45v83m10-215v388m4-501v254m4-112v167m8-428v470" stroke="#ffdcac" stroke-opacity=".045"/>
+      <path d="M3 330v266M9 130v266m6-213v441m5-591v307m10-100v405m7-241v266" stroke="#0c011b" stroke-opacity=".09" stroke-width="1.6"/>
+    </pattern>
+    <clipPath id="surface"><path d="M208.47 58.13H791.53L939.99 1096.9H60.01Z"/></clipPath>
+    <g id="rail">
+      <path d="M187 58.13h4.2L32.6 1104.35h-6.4Z" fill="#ffad80"/>
+      <g fill="url(#lamp)">
+        <circle cx="187.54" cy="67.2" r="23"/><circle cx="178.74" cy="124.94" r="24"/>
+        <circle cx="169.42" cy="186.03" r="24"/><circle cx="159.55" cy="250.77" r="25"/>
+        <circle cx="149.07" cy="319.50" r="26"/><circle cx="137.92" cy="392.59" r="27"/>
+        <circle cx="126.04" cy="470.48" r="28"/><circle cx="113.36" cy="553.65" r="29"/>
+        <circle cx="99.79" cy="642.66" r="30"/><circle cx="85.23" cy="738.15" r="31"/>
+        <circle cx="69.56" cy="840.85" r="32"/><circle cx="52.67" cy="951.61" r="33"/>
+        <circle cx="34.4" cy="1071.42" r="34"/>
+      </g>
+    </g>
+  </defs>
+  <path d="M10.86 1111H989.14L982.49 1163.88H17.51Z" fill="url(#front)"/>
+  <path d="M178.4 52.63H821.6L989.14 1112.4H10.86Z" fill="url(#gold)"/>
+  <path d="M182.14 54.63H817.86L982.38 1108.66H17.62Z" fill="#63263a"/>
+  <path d="M193.26 56.38H806.74L964.54 1104.92H35.46Z" fill="#36142c"/>
+  <path d="M205.43 56.63H794.57L945.32 1099.76H54.68Z" fill="url(#gold)"/>
+  <g clip-path="url(#surface)">
+    <rect y="53" width="1000" height="1060" fill="url(#lacquer)"/>
+    <ellipse cx="310" cy="1100" rx="370" ry="440" fill="url(#amber)" opacity=".31"/>
+    <ellipse cx="680" cy="1100" rx="350" ry="750" fill="url(#blue)" opacity=".21"/>
+    <ellipse cx="300" cy="53" rx="390" ry="730" fill="url(#amber)" opacity=".22"/>
+    <g fill="url(#grain)">
+      <path d="M212 53H500V1112H55Z" transform="matrix(1 0 -.078 1 22 0)"/>
+      <path d="M500 53H788L945 1112H500Z" transform="matrix(1 0 .078 1 -22 0)"/>
+      <rect x="402" y="53" width="196" height="1060"/>
+    </g>
+    <path d="M215.75 52.63L67.68 1112.4M296.97 52.63L191.2 1112.4M378.18 52.63L314.72 1112.4M459.39 52.63L438.24 1112.4M540.61 52.63L561.76 1112.4M621.82 52.63L685.28 1112.4M703.03 52.63L808.8 1112.4M784.25 52.63L932.32 1112.4" fill="none" stroke="#f5b68b" stroke-opacity=".17"/>
+    <path d="M296.97 52.63H378.18L314.72 1112.4H191.2ZM459.39 52.63H540.61L561.76 1112.4H438.24ZM621.82 52.63H703.03L808.8 1112.4H685.28Z" fill="#ffdef4" opacity=".036"/>
+    <path d="M123 739.25H877" stroke="#fd80a7" stroke-opacity=".62" stroke-width="2.6" stroke-dasharray="12.5 9.2"/>
+  </g>
+  <use href="#rail"/><use href="#rail" transform="translate(1000 0) scale(-1 1)"/>
+  <path d="M19 1109H981" stroke="#ffdf9f" stroke-width="2"/>
+</svg>

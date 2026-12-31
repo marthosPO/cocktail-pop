@@ -35,7 +35,13 @@ h1 img{width:100%}
 #play:focus-visible{outline:0}
 #play:focus-visible #launcher{outline:2px dashed #ffe696}
 #board{position:relative;width:100%;aspect-ratio:1/1.17}
+/* Keep the table visible independently of all three animation canvases.
+   The underlay also covers the play area while the vector art loads. */
+#board::before,#board::after{content:"";position:absolute;inset:0;pointer-events:none}
+#board::before{clip-path:polygon(18% 4.65%,82% 4.65%,98.75% 95%,1.25% 95%);background:linear-gradient(#351433,#2a1836 30%,#47203b 83%,#321930)}
+#board::after{background:url(counter.svg) center/100% 100% no-repeat;z-index:0}
 #board canvas,#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#board canvas,#fx,.bar{z-index:1}
 #board canvas{display:block}
 .bar{position:absolute;inset:auto 0 10.2cqw;height:16cqw;display:flex;align-items:center;justify-content:space-between;padding:0 8.5cqw;pointer-events:none}
 .bar>*{pointer-events:auto}

@@ -3,7 +3,7 @@ globalThis.openBar = function(stage,colors,reduce) {
   'use strict';
   // Looking along the counter. Leave enough space between rows for the
   // garnish on the next glass to clear the bowl of the one behind it.
-  const step=2.7, launchZ=8.9*step, topZ=-2.69, bottomZ=launchZ+1.22;
+  const step=2.7, launchZ=8.9*step, bottomZ=launchZ+1.22;
   const tableSize=1.12, handSize=1.89;
   // Foreshortening is strongest at the far end. Widen those intervals
   // without closing the gap between the last row and the serving area.
@@ -18,7 +18,7 @@ globalThis.openBar = function(stage,colors,reduce) {
   const ctx=floor.getContext('2d'), air=dust.getContext('2d');
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
   const tau=Math.PI*2;
-  let width=1,height=1,pixel=1,bg,render;
+  let width=0,height=0,pixel=1,render;
   function project(x,y,z) {
     const s=width*f/(distance-(z-mid)*cos-y*sin);
     return {x:width*.5+x*s,y:width*top+((z-mid)*sin-y*cos)*s,s};
@@ -34,12 +34,14 @@ globalThis.openBar = function(stage,colors,reduce) {
     screen.replaceWith(replacement);
     screen=replacement;
     render=softBar(screen,camera);
+    screen.addEventListener('contextrestored',request);
     request();
   }
   function init(){
     try {
       render=cocktailRenderer(screen,camera,project);
       screen.addEventListener('webglcontextlost',fallback,{once:true});
+      screen.addEventListener('contextrestored',request);
     } catch(error) {
       console.warn('Switching to software rendering',error);
       fallback();
@@ -69,63 +71,6 @@ globalThis.openBar = function(stage,colors,reduce) {
     c.beginPath();c.ellipse(p.x,p.y,w,h,0,0,tau);
     if(fill){c.fillStyle=fill;c.fill()}
     if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}
-  }
-  function scenery(){
-    bg=document.createElement('canvas');bg.width=width;bg.height=height;
-    const c=bg.getContext('2d');
-    const a=project(0,0,topZ).y,b=project(0,0,bottomZ).y;
-    const gold=gradient(c,a,b,[[0,'#ffedbc'],[.28,'#a05648'],[.64,'#ffc78c'],[.75,'#ea9463'],[1,'#ffebbd']]);
-    const lacquer=gradient(c,a,b,[[0,'#351433'],[.28,'#2a1836'],[.59,'#39203a'],[.82,'#47203b'],[1,'#321930']]);
-    const border=gradient(c,b-1,b+.052*width,[[0,'#ffe39f'],[.075,'#b75431'],[.14,'#592234'],[.34,'#883a38'],[.84,'#401827'],[1,'#1c0b17']]);
-    c.save();c.shadowColor='#130222bb';c.shadowBlur=width*.04;c.shadowOffsetY=width*.03;
-    quad(c,-3.96,3.96,topZ,bottomZ,'#1e0e24');c.restore();
-    path(c,[project(-3.96,0,bottomZ),project(3.96,0,bottomZ),project(3.92,-.47,bottomZ),project(-3.92,-.47,bottomZ)],border);
-    quad(c,-3.96,3.96,topZ,bottomZ,gold);
-    quad(c,-3.91,3.91,topZ+.08,bottomZ-.065,'#63263a');
-    quad(c,-3.77,3.77,topZ+.15,bottomZ-.13,'#36142c');
-    quad(c,-3.62,3.62,topZ+.16,bottomZ-.22,gold);
-    quad(c,-3.58,3.58,topZ+.22,bottomZ-.27,lacquer);
-    c.save();
-    path(c,[project(-3.58,0,topZ+.22),project(3.58,0,topZ+.22),project(3.58,0,bottomZ-.27),project(-3.58,0,bottomZ-.27)],'#0000');
-    c.clip();
-    glow(c,width*.27,a,width*.35,width*.74,'#ed736239');
-    glow(c,width*.32,b,width*.36,width*.4,'#ff8b4544');
-    glow(c,width*.68,b,width*.33,width*.73,'#3b83ff32');
-    glow(c,width*.75,a,width*.22,width*.45,'#f54fbe29');
-    let seed=47;
-    function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
-    // Fine streaks in the glossy bar top run toward the horizon.
-    for(let i=0;i<800;i++){
-      const x=rand()*7.3-3.65, z=topZ+rand()*(bottomZ-topZ), len=rand()*17;
-      path(c,[project(x,0,z),project(x-.004,0,z+len*.45),project(x+.015,0,z+len)],null,
-        rand()>.5?'#ffdcac0b':'#0c011b1a',width*(rand()*.0014+.0003));
-    }
-    for(let i=-3;i<=3;i++) {
-      if(i%2===0)quad(c,i-.5,i+.5,topZ,bottomZ,'#ffdef409');
-      for(const x of [i-.5,i+.5])path(c,[project(x,0,topZ),project(x,0,bottomZ)],null,'#f5b68b21',width*.0009);
-      const p=project(i,0,topZ);
-      glow(c,p.x,p.y,p.s*.48,width*.26,'#ffca7a42',.01);
-    }
-    for(let i=0;i<42;i++){
-      const p=project(rand()*7-3.5,0,topZ+rand()*3);
-      glow(c,p.x,p.y,.06*p.s,.7*p.s,'#ffd88522',.02);
-    }
-    c.restore();
-    for(const side of [-1,1]){
-      const x=side*3.82;
-      quad(c,x-.026,x+.026,topZ+.22,bottomZ-.14,'#ffad80');
-      for(let z=topZ+.58;z<bottomZ-.3;z+=2.22){
-        const p=project(x,0,z);
-        glow(c,p.x,p.y,.29*p.s,.27*p.s,'#ff84329e',.12);
-        oval(c,p,.058*p.s,.046*p.s,'#fffaca','#ffd47a');
-      }
-    }
-    const lineZ=rowZ(6.54);
-    for(let i=0;i<35;i++){
-      const x=-3.47+i*.2;
-      quad(c,x,x+.115,lineZ,lineZ+.058,'#fd80a79e');
-    }
-    quad(c,-3.9,3.9,bottomZ-.075,bottomZ-.04,'#ffdf9f');
   }
   const glass=(type,x,z,scale=tableSize)=>({type,x,z,y:0,scale,yaw:0,tilt:0,flash:0});
   let board=[],objects=[],entrant=null,current=0,aimed=3,launcher=null;
@@ -181,8 +126,8 @@ globalThis.openBar = function(stage,colors,reduce) {
       oval(ctx,a,.69*a.s,.282*a.s,null,'#fff2d9',.012*a.s);
     }
   }
-  function smash(item){
-    const color=colors[item.type],start=performance.now();
+  function smash(item,start){
+    const color=colors[item.type];
     splashes.push({x:item.x,z:item.z,start,color});
     for(let i=0;i<33;i++){
       const a=tau*(i+Math.random())/33,r=.13+Math.random()*.2, v=1+Math.random()*3.3;
@@ -195,7 +140,7 @@ globalThis.openBar = function(stage,colors,reduce) {
   }
   function debris(now){
     for(let i=splashes.length-1;i>=0;i--){
-      const {x,z,start,color}=splashes[i],t=(now-start)/850;
+      const {x,z,start,color}=splashes[i],t=Math.max(0,now-start)/850;
       if(t>=1){splashes.splice(i,1);continue}
       const p=project(x,0,z),r=p.s*(.15+.78*Math.min(1,t*4));
       ctx.globalAlpha=Math.min(1,2*(1-t));
@@ -209,10 +154,10 @@ globalThis.openBar = function(stage,colors,reduce) {
       if(t<.21)glow(air,p.x,p.y-p.s*.42,p.s*.84,p.s*.91,'#fffddfc4',.015);
     }
     for(let i=shards.length-1;i>=0;i--){
-      const bit=shards[i],age=(now-bit.start)*.001;
+      const bit=shards[i],age=Math.max(0,now-bit.start)*.001;
       if(age>=bit.life){shards.splice(i,1);continue}
-      const delta=Math.min(.05,(now-bit.last)*.001);
-      bit.last=now;bit.vy-=24*delta;bit.y+=bit.vy*delta;
+      const delta=clamp((now-bit.last)*.001,0,.05);
+      bit.last=Math.max(now,bit.last);bit.vy-=24*delta;bit.y+=bit.vy*delta;
       bit.x+=bit.vx*delta;bit.z+=bit.vz*delta;bit.angle+=bit.spin*delta;
       if(bit.y<0){
         bit.y=0;bit.bounces++;
@@ -236,9 +181,9 @@ globalThis.openBar = function(stage,colors,reduce) {
     }
   }
   function paint(now){
-    if(!bg)return;
+    if(!width || !height)return;
+    // The counter itself is a permanent CSS layer. Clear only the effects.
     ctx.clearRect(0,0,width,height);air.clearRect(0,0,width,height);
-    ctx.drawImage(bg,0,0);
     if(ready)guide();
     if(board.some(c=>c.length>=7))quad(ctx,-3.5,3.5,rowZ(6.54),rowZ(6.54)+.08,'#ff3b75');
     const items=[...objects];
@@ -258,7 +203,7 @@ globalThis.openBar = function(stage,colors,reduce) {
     let done=false;
     if(work){
       const t=clamp((now-work.start)/work.ms,0,1);
-      work.tick(t);
+      work.tick(t,now);
       if(t===1){done=true;anim=null}
     }
     paint(now);
@@ -266,7 +211,7 @@ globalThis.openBar = function(stage,colors,reduce) {
     if(anim||shards.length||splashes.length)request();
   }
   function tween(ms,tick) {
-    if(reduce.matches){tick(1);request();return Promise.resolve()}
+    if(reduce.matches){tick(1,performance.now());request();return Promise.resolve()}
     return new Promise(resolve=>{
       anim={ms,tick,start:performance.now(),resolve};
       request();
@@ -274,11 +219,17 @@ globalThis.openBar = function(stage,colors,reduce) {
   }
   function resize(){
     const r=stage.getBoundingClientRect();
-    if(!r.width)return;
+    if(!r.width || !r.height)return;
     pixel=Math.min(2.4,Math.max(window.devicePixelRatio,1.45),1450/r.width);
-    width=Math.round(r.width*pixel);height=Math.round(r.height*pixel);
-    for(const canvas of [floor,screen,dust]){canvas.width=width;canvas.height=height}
-    scenery();request();
+    const w=Math.round(r.width*pixel),h=Math.round(r.height*pixel);
+    if(!w || !h || (w===width && h===height))return;
+    width=w;height=h;
+    for(const canvas of [floor,screen,dust]){
+      if(canvas.width!==w)canvas.width=w;
+      if(canvas.height!==h)canvas.height=h;
+    }
+    // ResizeObserver runs after animation callbacks. Repaint before compositing.
+    paint(performance.now());
   }
   function choose(x){aimed=x;request()}
   function load(cols,type,x){
@@ -347,12 +298,12 @@ globalThis.openBar = function(stage,colors,reduce) {
     if(!reduce.matches){
       const ordered=victims.slice().sort((a,b)=>Math.abs(a.z-hitZ)-Math.abs(b.z-hitZ));
       const duration=105+Math.min(200,ordered.length*38);
-      await tween(duration,t=>{
+      await tween(duration,(t,now)=>{
         ordered.forEach((o,i)=>{
           const p=clamp((t*duration-i*(duration-98)/ordered.length)/88,0,1);
           o.flash=p*.66;
           o.tilt=(i%2?-1:1)*p*.16;
-          if(p>=1&&!o.gone){o.gone=true;smash(o)}
+          if(p>=1&&!o.gone){o.gone=true;smash(o,now)}
         });
         objects=objects.filter(o=>!o.gone);
       });
@@ -382,6 +333,14 @@ globalThis.openBar = function(stage,colors,reduce) {
     release();
   }
   init();resize();
+  for(const layer of [floor,dust])layer.addEventListener('contextrestored',request);
+  function resume(){
+    if(document.hidden)return;
+    resize();
+    request();
+  }
+  document.addEventListener?.('visibilitychange',resume);
+  window.addEventListener?.('pageshow',resume);
   new ResizeObserver(resize).observe(stage);
   return {column,choose,load,dragTo,release,slideTime,slide,contact,breakWave,rise,label,reset,rowZ,atHand};
 };
